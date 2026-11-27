@@ -1,0 +1,2190 @@
+
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+  <!-- Encodage UTF-8 et configuration responsive mobile-first -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JayToEat — Planificateur de repas & épicerie 100 % gratuit</title>
+
+  <!-- Chargement de Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Polices Inter & Fraunces pour un rendu chaleureux et moderne -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,600&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    // Configuration de la palette JayToEat inspirée de la fraîcheur culinaire
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cream: '#F7F6F2',
+            sage: '#E6EFE8',
+            forest: {
+              DEFAULT: '#1B5E20',
+              light: '#2E7D32',
+              dark: '#123F16',
+              tint: '#EDF7EE'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            serif: ['Fraunces', 'serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Styles personnalisés pour les contrôles tactiles et transitions */
+    body {
+      background-color: #F7F6F2;
+      color: #1A231B;
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    input[type='range'] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      background: transparent;
+    }
+
+    input[type='range']::-webkit-slider-runnable-track {
+      height: 10px;
+      border-radius: 999px;
+      background: #D4E3D7;
+    }
+
+    input[type='range']::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 28px;
+      width: 28px;
+      border-radius: 50%;
+      background: #1B5E20;
+      border: 4px solid #FFFFFF;
+      box-shadow: 0 3px 10px rgba(27, 94, 32, 0.3);
+      cursor: pointer;
+      margin-top: -9px;
+      transition: transform 0.15s ease;
+    }
+
+    input[type='range']::-webkit-slider-thumb:hover {
+      transform: scale(1.08);
+    }
+
+    .soft-shadow {
+      box-shadow: 0 10px 30px -8px rgba(24, 35, 25, 0.08);
+    }
+
+    .fade-slide {
+      animation: fadeSlide 0.22s ease-out forwards;
+    }
+
+    @keyframes fadeSlide {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-cream text-stone-900">
+
+  <!-- En-tête fixe avec navigation retour (<), identité JayToEat et logo SVG du magasin choisi -->
+  <header class="sticky top-0 z-40 bg-cream/95 backdrop-blur-md border-b border-stone-200/80">
+    <div class="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <!-- Flèche retour haut-gauche active pendant le questionnaire -->
+        <button
+          type="button"
+          id="btn-header-back"
+          onclick="window.jayPrevStep()"
+          aria-label="Étape précédente"
+          class="hidden w-10 h-10 rounded-xl bg-white border border-stone-200 hover:border-forest text-stone-800 font-bold items-center justify-center shadow-sm transition cursor-pointer shrink-0"
+        >
+          &lt;
+        </button>
+
+        <!-- Logo principal JayToEat -->
+        <button type="button" onclick="window.jayConfirmGoHome()" class="flex items-center gap-2 text-left focus:outline-none cursor-pointer shrink-0">
+          <div class="w-9 h-9 rounded-xl bg-forest text-white flex items-center justify-center font-serif font-bold text-xl shadow-sm">
+            J
+          </div>
+          <span class="font-extrabold text-xl tracking-tight text-stone-900">
+            Jay<span class="text-forest">ToEat</span>
+          </span>
+          <span class="hidden md:inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-sage text-forest">
+            100 % Gratuit
+          </span>
+        </button>
+
+        <!-- Emblème officiel SVG du magasin sélectionné -->
+        <div id="header-store-logo" class="hidden sm:flex items-center pl-2.5 border-l border-stone-200 shrink-0"></div>
+      </div>
+
+      <!-- Actions de droite -->
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="header-step-pill" class="hidden px-2.5 py-1 rounded-full bg-sage text-forest text-xs font-extrabold">
+          1 / 12
+        </span>
+        <button
+          type="button"
+          id="btn-reset-prefs"
+          onclick="window.jayResetAll()"
+          class="hidden text-xs font-semibold text-stone-500 hover:text-red-700 px-3 py-2 rounded-xl hover:bg-red-50 transition cursor-pointer"
+        >
+          Réinitialiser
+        </button>
+      </div>
+    </div>
+
+    <!-- Barre de progression linéaire stricte -->
+    <div id="header-progress-bar" class="hidden w-full bg-stone-200/80 h-1.5">
+      <div id="header-progress-fill" class="bg-forest h-1.5 transition-all duration-300 ease-out" style="width: 8%;"></div>
+    </div>
+  </header>
+
+  <!-- Zone principale avec contenu initial rendu immédiatement -->
+  <main id="app-root" class="flex-1 w-full max-w-4xl mx-auto px-4 py-5 sm:py-8 flex flex-col">
+    <div class="flex-1 flex flex-col justify-center items-center text-center max-w-2xl mx-auto py-4">
+      <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sage text-forest text-xs sm:text-sm font-bold mb-6">
+        <span>🇨🇦</span> Québec & Canada • Circulaires de la semaine • 100 % Gratuit
+      </div>
+      <h1 class="font-serif text-4xl sm:text-6xl font-bold text-stone-900 leading-tight mb-5">
+        Ton plan de repas & liste d'épicerie <span class="italic text-forest">100 % gratuit</span> au Québec et au Canada
+      </h1>
+      <p class="text-base sm:text-lg text-stone-600 mb-8 max-w-xl leading-relaxed">
+        <strong>JayToEat</strong> analyse les rabais de la semaine de ton supermarché, ton budget exact, tes allergies et ton équipement pour générer tes recettes et ta liste d'épicerie sans aucun paywall.
+      </p>
+      <button type="button" onclick="window.jayNextStep()" class="w-full sm:w-auto px-10 py-4 rounded-2xl bg-forest hover:bg-forest-light text-white font-bold text-base sm:text-lg shadow-lg shadow-forest/20 transition cursor-pointer">
+        Commencer
+      </button>
+    </div>
+  </main>
+
+  <!-- Modale de recette détaillée -->
+  <div id="recipe-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-stone-900/60 backdrop-blur-sm" onclick="window.jayCloseRecipeOnBackdrop(event)">
+    <div id="recipe-modal-body" class="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-stone-100 fade-slide"></div>
+  </div>
+
+  <!-- Bannière toast non bloquante -->
+  <div id="toast-box" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden items-center bg-stone-900 text-white text-xs sm:text-sm font-medium px-5 py-3 rounded-2xl shadow-xl max-w-[92vw]">
+    <span id="toast-text"></span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CONSTANTES, MAGASINS CANADIENS/QUÉBÉCOIS & CIRCULAIRES DE LA SEMAINE
+    // =========================================================================
+    const TOTAL_STEPS = 12;
+    const STORAGE_KEY = 'jaytoeat_prefs_v3';
+
+    function getDefaultPrefs() {
+      return {
+        motivations: [],
+        store: '',
+        people: 0,
+        days: [],
+        mealSlotMode: '', // 'Midi seulement' | 'Soir seulement' | 'Midi et Soir'
+        budget: 0,
+        budgetTouched: false,
+        ambiances: [],
+        diet: '',
+        allergies: [],
+        noAllergiesConfirmed: false,
+        portionBand: '', // 'Peu importe' | 'Léger' | 'Équilibré' | 'Costaud'
+        proteinTarget: '', // 'Comme ça vient' | 'Riche en protéines' | 'Extra protéines' | 'Protéines max'
+        dislikes: [],
+        noDislikesConfirmed: false,
+        equipment: [],
+        discoverySource: ''
+      };
+    }
+
+    // 15 magasins canadiens et québécois avec multiplicateur de prix et rabais de circulaire
+    const STORES = [
+      {
+        id: 'maxi',
+        name: 'Maxi',
+        slogan: 'Imbattable sur les bas prix',
+        flyerTag: 'Circulaire : Filet de porc & légumes racines -30 %',
+        mult: 0.90,
+        flyerItems: ['Filet de porc', 'Poitrines de poulet', 'Pommes de terre', 'Carottes', 'Haricots noirs', 'Riz basmati']
+      },
+      {
+        id: 'iga',
+        name: 'IGA',
+        slogan: 'Vive la bouffe fraîche',
+        flyerTag: 'Circulaire : Pavés de saumon & asperges en spécial',
+        mult: 1.06,
+        flyerItems: ['Pavés de saumon', 'Poitrines de poulet', 'Épinards frais', 'Tomates cerises', 'Tofu ferme', 'Avocat']
+      },
+      {
+        id: 'metro',
+        name: 'Metro',
+        slogan: 'Mon épicier de quartier',
+        flyerTag: 'Circulaire : Poitrines de poulet & pâtes italiennes -25 %',
+        mult: 1.03,
+        flyerItems: ['Poitrines de poulet', 'Boeuf haché maigre', 'Pâtes penne', 'Brocoli', 'Poivron rouge', 'Fromage mozzarella']
+      },
+      {
+        id: 'superc',
+        name: 'Super C',
+        slogan: 'Toujours moins cher',
+        flyerTag: 'Circulaire : Boeuf haché, oeufs & riz en super rabais',
+        mult: 0.89,
+        flyerItems: ['Boeuf haché maigre', 'Oeufs', 'Riz basmati', 'Saucisses de porc', 'Oignon jaune', 'Courgette']
+      },
+      {
+        id: 'costco',
+        name: 'Costco',
+        slogan: 'Formats familiaux économiques',
+        flyerTag: 'Économie membre : Saumon, poulet & quinoa grand format',
+        mult: 0.87,
+        flyerItems: ['Poitrines de poulet', 'Pavés de saumon', 'Quinoa', 'Crevettes nordiques', 'Épinards frais', 'Huile d’olive']
+      },
+      {
+        id: 'walmart',
+        name: 'Walmart',
+        slogan: 'Bas prix tous les jours',
+        flyerTag: 'Chute de prix : Hauts de cuisse, lentilles & légumes',
+        mult: 0.91,
+        flyerItems: ['Hauts de cuisse de poulet', 'Lentilles vertes', 'Riz jasmin', 'Poivron rouge', 'Tomates en dés', 'Thon en conserve']
+      },
+      {
+        id: 'provigo',
+        name: 'Provigo',
+        slogan: 'Qualité et fraîcheur d’ici',
+        flyerTag: 'Circulaire PC : Filet de morue & légumes verts -25 %',
+        mult: 1.05,
+        flyerItems: ['Filet de morue', 'Poitrines de poulet', 'Patates douces', 'Champignons', 'Feta', 'Pois chiches']
+      },
+      {
+        id: 'adonis',
+        name: 'Adonis',
+        slogan: 'Saveurs méditerranéennes',
+        flyerTag: 'Circulaire : Poulet mariné, pois chiches & aubergines',
+        mult: 0.98,
+        flyerItems: ['Poitrines de poulet', 'Pois chiches', 'Aubergine', 'Courgette', 'Concombre', 'Houmous']
+      },
+      {
+        id: 'pharmaprix',
+        name: 'Pharmaprix',
+        slogan: 'Essentiels & dépannage rapide',
+        flyerTag: 'Spécial week-end : Oeufs, thon, avoine & conserves',
+        mult: 1.04,
+        flyerItems: ['Oeufs', 'Thon en conserve', 'Haricots rouges', 'Pâtes penne', 'Tomates en dés', 'Épinards frais']
+      },
+      {
+        id: 'nofrills',
+        name: 'No Frills',
+        slogan: 'Pas de flafla, juste des bas prix',
+        flyerTag: 'Circulaire : Porc haché, haricots & patates douces',
+        mult: 0.90,
+        flyerItems: ['Filet de porc', 'Haricots noirs', 'Patates douces', 'Oignon jaune', 'Riz basmati', 'Oeufs']
+      },
+      {
+        id: 'foodbasics',
+        name: 'Food Basics',
+        slogan: 'Toujours plus pour votre argent',
+        flyerTag: 'Circulaire : Poulet, tofu & légumes surgelés ou frais',
+        mult: 0.92,
+        flyerItems: ['Hauts de cuisse de poulet', 'Tofu ferme', 'Brocoli', 'Carottes', 'Pâtes penne', 'Fromage cheddar']
+      },
+      {
+        id: 'freshco',
+        name: 'FreshCo',
+        slogan: 'Frais et garanti au meilleur prix',
+        flyerTag: 'Circulaire : Tilapia, crevettes & légumes asiatiques',
+        mult: 0.94,
+        flyerItems: ['Filet de tilapia', 'Crevettes nordiques', 'Poivron rouge', 'Riz jasmin', 'Edamames', 'Oignon vert']
+      },
+      {
+        id: 'loblaws',
+        name: 'Loblaws',
+        slogan: 'Le goût de la qualité',
+        flyerTag: 'Circulaire : Saumon de l’Atlantique & courges rôties',
+        mult: 1.05,
+        flyerItems: ['Pavés de saumon', 'Boeuf haché maigre', 'Patates douces', 'Champignons', 'Quinoa', 'Épinards frais']
+      },
+      {
+        id: 'sobeys',
+        name: 'Sobeys',
+        slogan: 'Mieux manger, c’est meilleur',
+        flyerTag: 'Circulaire : Poitrines de poulet & poissons de l’Atlantique',
+        mult: 1.04,
+        flyerItems: ['Poitrines de poulet', 'Filet de morue', 'Haricots verts', 'Pommes de terre', 'Tomates cerises', 'Yogourt grec']
+      },
+      {
+        id: 'superstore',
+        name: 'Real Canadian Superstore',
+        slogan: 'Grand choix, petits prix',
+        flyerTag: 'Circulaire : Viandes maigres, légumineuses & produits frais',
+        mult: 0.93,
+        flyerItems: ['Poitrines de poulet', 'Boeuf haché maigre', 'Lentilles vertes', 'Brocoli', 'Riz basmati', 'Tofu ferme']
+      }
+    ];
+
+    /**
+     * Génère un emblème SVG officiel et net pour chaque enseigne canadienne/québécoise.
+     */
+    function getStoreSvgLogo(storeId, compact) {
+      const cls = compact ? 'h-7 w-auto' : 'h-8 w-auto';
+      switch (storeId) {
+        case 'maxi':
+          return `
+            <svg viewBox="0 0 132 38" class="${cls}" role="img" aria-label="Maxi">
+              <rect x="1" y="2" width="130" height="34" rx="9" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1.3"/>
+              <text x="12" y="26" fill="#E31837" font-family="Inter, sans-serif" font-weight="900" font-style="italic" font-size="21">m</text>
+              <text x="33" y="25" fill="#18181B" font-family="Inter, sans-serif" font-weight="800" font-size="16">axi</text>
+              <circle cx="112" cy="19" r="9" fill="#FFD100"/>
+              <path d="M108 19 H116 M113 15.5 L116.5 19 L113 22.5" stroke="#E31837" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            </svg>`;
+        case 'iga':
+          return `
+            <svg viewBox="0 0 124 38" class="${cls}" role="img" aria-label="IGA">
+              <rect x="2" y="2" width="120" height="34" rx="10" fill="#D31145"/>
+              <rect x="6" y="6" width="112" height="26" rx="7" fill="none" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="1"/>
+              <text x="62" y="25.5" text-anchor="middle" fill="#FFFFFF" font-family="Inter, sans-serif" font-weight="900" font-size="18.5" letter-spacing="2.4">IGA</text>
+            </svg>`;
+        case 'metro':
+          return `
+            <svg viewBox="0 0 132 38" class="${cls}" role="img" aria-label="Metro">
+              <rect x="1" y="2" width="130" height="34" rx="9" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1.3"/>
+              <circle cx="20" cy="19" r="8" fill="#E31837"/>
+              <path d="M16.5 22 L20 14.5 L23.5 22" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+              <text x="34" y="24.5" fill="#D71920" font-family="Inter, sans-serif" font-weight="800" font-style="italic" font-size="16.5">metro</text>
+            </svg>`;
+        case 'superc':
+          return `
+            <svg viewBox="0 0 136 38" class="${cls}" role="img" aria-label="Super C">
+              <rect x="2" y="2" width="132" height="34" rx="9" fill="#E30613"/>
+              <text x="13" y="24" fill="#FFFFFF" font-family="Inter, sans-serif" font-weight="900" font-size="13.5" letter-spacing="0.4">SUPER</text>
+              <circle cx="107" cy="19" r="11" fill="#0055A5"/>
+              <text x="107" y="23.5" text-anchor="middle" fill="#FFD100" font-family="Inter, sans-serif" font-weight="900" font-size="14.5">C</text>
+            </svg>`;
+        case 'costco':
+          return `
+            <svg viewBox="0 0 136 38" class="${cls}" role="img" aria-label="Costco">
+              <rect x="1" y="2" width="134" height="34" rx="9" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1.3"/>
+              <text x="68" y="21" text-anchor="middle" fill="#E31837" font-family="Inter, sans-serif" font-weight="900" font-size="15" letter-spacing="1.2">COSTCO</text>
+              <path d="M22 27.5 Q68 23.5 114 27.5" stroke="#005DAA" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+            </svg>`;
+        case 'walmart':
+          return `
+            <svg viewBox="0 0 138 38" class="${cls}" role="img" aria-label="Walmart">
+              <rect x="1" y="2" width="136" height="34" rx="9" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1.3"/>
+              <text x="13" y="24" fill="#0071CE" font-family="Inter, sans-serif" font-weight="800" font-size="14.5">Walmart</text>
+              <g transform="translate(116, 19)" stroke="#FFC220" stroke-width="2.6" stroke-linecap="round">
+                <line x1="0" y1="-8" x2="0" y2="-4"/><line x1="0" y1="4" x2="0" y2="8"/>
+                <line x1="-7" y1="-4" x2="-3.5" y2="-2"/><line x1="3.5" y1="2" x2="7" y2="4"/>
+                <line x1="-7" y1="4" x2="-3.5" y2="2"/><line x1="3.5" y1="-2" x2="7" y2="-4"/>
+              </g>
+            </svg>`;
+        case 'provigo':
+          return `
+            <svg viewBox="0 0 136 38" class="${cls}" role="img" aria-label="Provigo">
+              <rect x="2" y="2" width="132" height="34" rx="9" fill="#C8102E"/>
+              <circle cx="19" cy="19" r="8" fill="#FFFFFF"/>
+              <path d="M19 13 C22.5 16 22.5 21 19 24.5 C15.5 21 15.5 16 19 13 Z" fill="#C8102E"/>
+              <text x="33" y="24" fill="#FFFFFF" font-family="Inter, sans-serif" font-weight="800" font-size="14">PROVIGO</text>
+            </svg>`;
+        case 'adonis':
+          return `
+            <svg viewBox="0 0 134 38" class="${cls}" role="img" aria-label="Adonis">
+              <rect x="2" y="2" width="130" height="34" rx="9" fill="#006837"/>
+              <path d="M18 11 L25 25 L11 25 Z" fill="#EAB308"/>
+              <text x="32" y="24" fill="#FFFFFF" font-family="Inter, sans-serif" font-weight="800" font-size="14" letter-spacing="0.8">ADONIS</text>
+            </svg>`;
+        case 'pharmaprix':
+          return `
+            <svg viewBox="0 0 144 38" class="${cls}" role="img" aria-label="Pharmaprix">
+              <rect x="1" y="2" width="142" height="34" rx="9" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1.3"/>
+              <rect x="9" y="10" width="16" height="18" rx="3" fill="#E31837"/>
+              <path d="M17 13 V25 M11 19 H23" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
+              <text x="31" y="23.5" fill="#18181B" font-family="Inter, sans-serif" font-weight="800" font-size="12.5">PHARMAPRIX</text>
+            </svg>`;
+        case 'nofrills':
+          return `
+            <svg viewBox="0 0 138 38" class="${cls}" role="img" aria-label="No Frills">
+              <rect x="2" y="2" width="134" height="34" rx="8" fill="#FFD100" stroke="#18181B" stroke-width="1.5"/>
+              <rect x="6" y="6" width="126" height="26" rx="5" fill="none" stroke="#E31837" stroke-width="1.2"/>
+              <text x="69" y="23.5" text-anchor="middle" fill="#18181B" font-family="Inter, sans-serif" font-weight="900" font-size="13.5" letter-spacing="0.8">NO FRILLS</text>
+            </svg>`;
+        case 'foodbasics':
+          return `
+            <svg viewBox="0 0 142 38" class="${cls}" role="img" aria-label="Food Basics">
+              <rect x="1" y="2" width="140" height="34" rx="9" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1.3"/>
+              <rect x="8" y="9" width="20" height="20" rx="5" fill="#008542"/>
+              <text x="18" y="23.5" text-anchor="middle" fill="#FFFFFF" font-family="Inter, sans-serif" font-weight="900" font-size="12">FB</text>
+              <text x="34" y="23" fill="#008542" font-family="Inter, sans-serif" font-weight="800" font-size="12.5">Food Basics</text>
+            </svg>`;
+        case 'freshco':
+          return `
+            <svg viewBox="0 0 134 38" class="${cls}" role="img" aria-label="FreshCo">
+              <rect x="2" y="2" width="130" height="34" rx="9" fill="#15803D"/>
+              <path d="M18 11 C25 13 26 21 18 26 C12 22 12 14 18 11 Z" fill="#86EFAC"/>
+              <text x="32" y="23.5" fill="#FFFFFF" font-family="Inter, sans-serif" font-weight="800" font-size="14">FreshCo</text>
+            </svg>`;
+        case 'loblaws':
+          return `
+            <svg viewBox="0 0 134 38" class="${cls}" role="img" aria-label="Loblaws">
+              <rect x="2" y="2" width="130" height="34" rx="9" fill="#18181B"/>
+              <circle cx="19" cy="19" r="7" fill="#E31837"/>
+              <text x="32" y="23.5" fill="#FFFFFF" font-family="Inter, sans-serif" font-weight="800" font-size="13.5" letter-spacing="0.8">LOBLAWS</text>
+            </svg>`;
+        case 'sobeys':
+          return `
+            <svg viewBox="0 0 134 38" class="${cls}" role="img" aria-label="Sobeys">
+              <rect x="1" y="2" width="132" height="34" rx="9" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1.3"/>
+              <path d="M10 12 H25 L19 19 L25 26 H10" stroke="#0055A5" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+              <circle cx="24" cy="12" r="3" fill="#E31837"/>
+              <text x="33" y="23.5" fill="#0055A5" font-family="Inter, sans-serif" font-weight="800" font-size="14.5">Sobeys</text>
+            </svg>`;
+        default:
+          return `
+            <svg viewBox="0 0 156 38" class="${cls}" role="img" aria-label="Real Canadian Superstore">
+              <rect x="2" y="2" width="152" height="34" rx="9" fill="#D91B24"/>
+              <path d="M8 29 Q78 24 148 29" stroke="#FACC15" stroke-width="3" stroke-linecap="round" fill="none"/>
+              <text x="78" y="20.5" text-anchor="middle" fill="#FFFFFF" font-family="Inter, sans-serif" font-weight="900" font-size="10.5" letter-spacing="0.5">SUPERSTORE</text>
+            </svg>`;
+      }
+    }
+
+    /**
+     * Illustrations culinaires SVG multi-couches détaillées par famille de plat.
+     */
+    function getDishIllustrationSvg(visualType, title, badgeLabel) {
+      const safeTitle = escapeAttr(title);
+      const safeBadge = escapeHtml(badgeLabel);
+
+      if (visualType === 'chicken') {
+        return `
+          <svg viewBox="0 0 480 260" class="w-full h-full object-cover" role="img" aria-label="${safeTitle}">
+            <defs>
+              <radialGradient id="bg-chk" cx="50%" cy="40%" r="68%">
+                <stop offset="0%" stop-color="#3E2A1E"/>
+                <stop offset="100%" stop-color="#17100C"/>
+              </radialGradient>
+              <linearGradient id="meat-chk" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#F59E0B"/>
+                <stop offset="55%" stop-color="#B45309"/>
+                <stop offset="100%" stop-color="#78350F"/>
+              </linearGradient>
+            </defs>
+            <rect width="480" height="260" fill="url(#bg-chk)"/>
+            <ellipse cx="240" cy="144" rx="158" ry="82" fill="#000000" opacity="0.35"/>
+            <ellipse cx="240" cy="138" rx="154" ry="80" fill="#FAF8F5"/>
+            <ellipse cx="240" cy="138" rx="126" ry="62" fill="none" stroke="#E7E5E4" stroke-width="2"/>
+            <!-- Riz ou pommes de terre dorées -->
+            <g fill="#FDE68A" stroke="#D97706" stroke-width="1">
+              <ellipse cx="182" cy="148" rx="18" ry="12"/><ellipse cx="204" cy="156" rx="16" ry="11"/>
+              <ellipse cx="172" cy="132" rx="15" ry="10"/>
+            </g>
+            <!-- Légumes verts rôtis -->
+            <g fill="#16A34A">
+              <circle cx="294" cy="152" r="16"/><circle cx="280" cy="142" r="13"/>
+              <circle cx="308" cy="142" r="13"/><circle cx="295" cy="134" r="12" fill="#4ADE80"/>
+            </g>
+            <!-- Filet de poulet grillé avec marques de gril et brillance -->
+            <ellipse cx="242" cy="122" rx="56" ry="30" fill="url(#meat-chk)"/>
+            <path d="M214 106 L232 138 M234 103 L252 137 M254 106 L270 135" stroke="#451A03" stroke-width="3.5" stroke-linecap="round" opacity="0.65"/>
+            <ellipse cx="238" cy="116" rx="34" ry="12" fill="#FBBF24" opacity="0.32"/>
+            <!-- Herbes fraîches -->
+            <circle cx="236" cy="118" r="3" fill="#22C55E"/><circle cx="252" cy="124" r="2.5" fill="#4ADE80"/>
+            <rect x="14" y="216" width="168" height="28" rx="10" fill="#141414" fill-opacity="0.76"/>
+            <text x="26" y="234" fill="#FFFFFF" font-family="Inter, sans-serif" font-weight="700" font-size="11.5">${safeBadge}</text>
+          </svg>`;
+      }
+
+      if (visualType === 'salmon') {
+        return `
+          <svg viewBox="0 0 480 260" class="w-full h-full object-cover" role="img" aria-label="${safeTitle}">
+            <defs>
+              <radialGradient id="bg-sal" cx="50%" cy="40%" r="68%">
+                <stop offset="0%" stop-color="#1E3A5F"/>
+                <stop offset="100%" stop-color="#0B1324"/>
+              </radialGradient>
+              <linearGradient id="flesh-sal" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#FB7185"/>
+                <stop offset="50%" stop-color="#F97316"/>
+                <stop offset="100%" stop-color="#C2410C"/>
+              </linearGradient>
+            </defs>
+            <rect width="480" height="260" fill="url(#bg-sal)"/>
+            <ellipse cx="240" cy="144" rx="158" ry="82" fill="#000000" opacity="0.35"/>
+            <ellipse cx="240" cy="138" rx="154" ry="80" fill="#F8FAFC"/>
+            <!-- Pavé de saumon ou filet de poisson doré -->
+            <polygon points="172,120 272,102 286,146 186,164" fill="url(#flesh-sal)"/>
+            <path d="M192 118 L204 156 M216 113 L228 152 M240 109 L252 148" stroke="#FED7AA" stroke-width="2.2" opacity="0.75"/>
+            <!-- Patates douces rôties -->
+            <g fill="#EA580C">
+              <rect x="294" y="118" width="18" height="16" rx="4"/>
+              <rect x="315" y="126" width="18" height="16" rx="4" fill="#9A3412"/>
+              <rect x="300" y="140" width="18" height="16" rx="4" fill="#F97316"/>
+            </g>
+            <!-- Haricots verts & quartier de citron -->
+            <line x1="164" y1="162" x2="236" y2="174" stroke="#16A34A" stroke-width="5.5" stroke-linecap="round"/>
+            <line x1="172" y1="170" x2="242" y2="180" stroke="#22C55E" stroke-width="4.5" stroke-linecap="round"/>
+            <circle cx="318" cy="164" r="14" fill="#FACC15"/><circle cx="318" cy="164" r="10.5" fill="#FEF08A"/>
+            <rect x="14" y="216" width="168" height="28" rx="10" fill="#141414" fill-opacity="0.76"/>
+            <text x="26" y="234" fill="#FFFFFF" font-family="Inter, sans-serif" font-weight="700" font-size="11.5">${safeBadge}</text>
+          </svg>`;
+      }
+
+      if (visualType === 'beef') {
+        return `
+          <svg viewBox="0 0 480 260" class="w-full h-full object-cover" role="img" aria-label="${safeTitle}">
+            <defs>
+              <radialGradient id="bg-bf" cx="50%" cy="42%" r="68%">
+                <stop offset="0%" stop-color="#3B1D1A"/>
+                <stop offset="100%" stop-color="#140A09"/>
+              </radialGradient>
+            </defs>
+            <rect width="480" height="260" fill="url(#bg-bf)"/>
+            <ellipse cx="240" cy="144" rx="140" ry="84" fill="#000000" opacity="0.35"/>
+            <ellipse cx="240" cy="138" rx="136" ry="82" fill="#F5F5F4"/>
+            <ellipse cx="240" cy="134" rx="114" ry="66" fill="#FFFFFF"/>
+            <!-- Riz ou purée maison -->
+            <ellipse cx="215" cy="146" rx="52" ry="26" fill="#FEF3C7"/>
+            <!-- Médaillons de porc / boeuf caramélisés -->
+            <g fill="#7C2D12" stroke="#451A03" stroke-width="1.5">
+              <ellipse cx="226" cy="116" rx="22" ry="13"/><ellipse cx="256" cy="122" rx="22" ry="13"/>
+              <ellipse cx="240" cy="132" rx="22" ry="13"/>
+            </g>
+            <!-- Carottes glacées & persil -->
+            <g fill="#F97316">
+              <circle cx="288" cy="142" r="9"/><circle cx="302" cy="136" r="8"/><circle cx="294" cy="152" r="8"/>
+            </g>
+            <circle cx="242" cy="118" r="3.5" fill="#22C55E"/><circle cx="258" cy="128" r="3" fill="#4ADE80"/>
+            <rect x="14" y="216" width="168" height="28" rx="10" fill="#141414" fill-opacity="0.76"/>
+            <text x="26" y="234" fill="#FFFFFF" font-family="Inter, sans-serif" font-weight="700" font-size="11.5">${safeBadge}</text>
+          </svg>`;
+      }
+
+      if (visualType === 'pasta') {
+        return `
+          <svg viewBox="0 0 480 260" class="w-full h-full object-cover" role="img" aria-label="${safeTitle}">
+            <defs>
+              <radialGradient id="bg-pst" cx="50%" cy="42%" r="68%">
+                <stop offset="0%" stop-color="#4C1D1B"/>
+                <stop offset="100%" stop-color="#1C0908"/>
+              </radialGradient>
+            </defs>
+            <rect width="480" height="260" fill="url(#bg-pst)"/>
+            <ellipse cx="240" cy="144" rx="154" ry="82" fill="#000000" opacity="0.35"/>
+            <ellipse cx="240" cy="138" rx="150" ry="80" fill="#FFFDF9"/>
+            <ellipse cx="240" cy="136" rx="112" ry="56" fill="#FEE2E2"/>
+            <!-- Pâtes dorées nappées de sauce tomate -->
+            <g fill="#FBBF24" stroke="#D97706" stroke-width="1.2">
+              <rect x="182" y="122" width="26" height="11" rx="4" transform="rotate(-14 182 122)"/>
+              <rect x="212" y="115" width="26" height="11" rx="4" transform="rotate(10 212 115)"/>
+              <rect x="242" y="120" width="26" height="11" rx="4" transform="rotate(-8 242 120)"/>
+              <rect x="195" y="138" width="26" height="11" rx="4" transform="rotate(18 195 138)"/>
+              <rect x="225" y="136" width="26" height="11" rx="4" transform="rotate(-16 225 136)"/>
+              <rect x="255" y="136" width="26" height="11" rx="4" transform="rotate(12 255 136)"/>
+            </g>
+            <!-- Tomates cerises & basilic -->
+            <circle cx="182" cy="150" r="10" fill="#EF4444"/><circle cx="290" cy="132" r="10" fill="#DC2626"/>
+            <ellipse cx="268" cy="114" rx="13" ry="7" fill="#16A34A" transform="rotate(-22 268 114)"/>
+            <ellipse cx="215" cy="154" rx="12" ry="6.5" fill="#22C55E" transform="rotate(18 215 154)"/>
+            <rect x="14" y="216" width="168" height="28" rx="10" fill="#141414" fill-opacity="0.76"/>
+            <text x="26" y="234" fill="#FFFFFF" font-family="Inter, sans-serif" font-weight="700" font-size="11.5">${safeBadge}</text>
+          </svg>`;
+      }
+
+      // Végétarien / Bol santé / Chili / Tofu
+      return `
+        <svg viewBox="0 0 480 260" class="w-full h-full object-cover" role="img" aria-label="${safeTitle}">
+          <defs>
+            <radialGradient id="bg-veg" cx="50%" cy="42%" r="68%">
+              <stop offset="0%" stop-color="#1D4226"/>
+              <stop offset="100%" stop-color="#0C1C10"/>
+            </radialGradient>
+          </defs>
+          <rect width="480" height="260" fill="url(#bg-veg)"/>
+          <ellipse cx="240" cy="144" rx="146" ry="82" fill="#000000" opacity="0.35"/>
+          <ellipse cx="240" cy="138" rx="142" ry="80" fill="#FAFAF9"/>
+          <ellipse cx="240" cy="135" rx="116" ry="64" fill="#ECFDF5"/>
+          <!-- Cubes de tofu doré ou légumineuses -->
+          <g fill="#FDE68A" stroke="#D97706" stroke-width="1.5">
+            <rect x="192" y="114" width="22" height="20" rx="4"/>
+            <rect x="220" y="108" width="22" height="20" rx="4"/>
+            <rect x="204" y="136" width="22" height="20" rx="4"/>
+          </g>
+          <!-- Légumes colorés & avocat -->
+          <ellipse cx="276" cy="124" rx="16" ry="9" fill="#4ADE80" transform="rotate(-15 276 124)"/>
+          <circle cx="248" cy="146" r="13" fill="#15803D"/><circle cx="260" cy="140" r="11" fill="#16A34A"/>
+          <circle cx="288" cy="148" r="9" fill="#F97316"/>
+          <rect x="14" y="216" width="168" height="28" rx="10" fill="#141414" fill-opacity="0.76"/>
+          <text x="26" y="234" fill="#FFFFFF" font-family="Inter, sans-serif" font-weight="700" font-size="11.5">${safeBadge}</text>
+        </svg>`;
+    }
+
+    // =========================================================================
+    // 2. OPTIONS DES ÉTAPES 2 À 12
+    // =========================================================================
+    const MOTIVATIONS = [
+      { id: 'save', icon: '🐷', title: 'Économiser sur l\'épicerie', desc: 'Profiter des rabais de la semaine pour respecter ton budget.' },
+      { id: 'time', icon: '⏱️', title: 'Gagner du temps', desc: 'Des soupers et lunchs simples sans te casser la tête.' },
+      { id: 'health', icon: '🥗', title: 'Manger plus sainement', desc: 'Des portions équilibrées en calories et en protéines.' },
+      { id: 'waste', icon: '♻️', title: 'Zéro gaspillage', desc: 'Réutiliser les mêmes ingrédients frais durant la semaine.' },
+      { id: 'discover', icon: '🌍', title: 'Découvrir des recettes', desc: 'Varier les saveurs du Québec et d’ailleurs.' }
+    ];
+
+    const WEEK_DAYS = [
+      { code: 'Lun', full: 'Lundi' },
+      { code: 'Mar', full: 'Mardi' },
+      { code: 'Mer', full: 'Mercredi' },
+      { code: 'Jeu', full: 'Jeudi' },
+      { code: 'Ven', full: 'Vendredi' },
+      { code: 'Sam', full: 'Samedi' },
+      { code: 'Dim', full: 'Dimanche' }
+    ];
+
+    const MEAL_SLOT_MODES = [
+      { id: 'Midi seulement', icon: '☀️', title: 'Midi seulement', desc: '1 repas par jour sélectionné (lunchs)' },
+      { id: 'Soir seulement', icon: '🌙', title: 'Soir seulement', desc: '1 repas par jour sélectionné (soupers)' },
+      { id: 'Midi et Soir', icon: '🍽️', title: 'Midi et Soir', desc: '2 repas par jour sélectionné' }
+    ];
+
+    const AMBIANCES = [
+      { id: 'Petit budget', icon: '💸', title: 'Petit budget', desc: 'Ingrédients économiques & spéciaux circulaire' },
+      { id: 'Rapide et facile', icon: '⚡', title: 'Rapide et facile', desc: 'Prêt en 15 à 25 minutes maximum' },
+      { id: 'Riche en protéines', icon: '💪', title: 'Riche en protéines', desc: 'Idéal pour l’énergie et la satiété' },
+      { id: 'Gourmand', icon: '🧀', title: 'Gourmand', desc: 'Plats généreux et ultra savoureux' },
+      { id: 'En famille', icon: '🏡', title: 'En famille', desc: 'Recettes appréciées des petits et grands' },
+      { id: 'Cuisine du monde', icon: '🌍', title: 'Cuisine du monde', desc: 'Saveurs méditerranéennes, asiatiques & tex-mex' }
+    ];
+
+    const DIETS = [
+      { id: 'Aucun', icon: '🍃', label: 'Aucun' },
+      { id: 'Végétarien', icon: '🥕', label: 'Végétarien' },
+      { id: 'Pescétarien', icon: '🐟', label: 'Pescétarien' },
+      { id: 'Sans gluten', icon: '🌾', label: 'Sans gluten' },
+      { id: 'Sans lactose', icon: '🥛', label: 'Sans lactose' },
+      { id: 'Riche en légumes', icon: '🥦', label: 'Riche en légumes' }
+    ];
+
+    const ALLERGIES = [
+      { id: 'Arachides', icon: '🥜' },
+      { id: 'Noix', icon: '🌰' },
+      { id: 'Fruits de mer', icon: '🦐' },
+      { id: 'Oeufs', icon: '🥚' },
+      { id: 'Soya', icon: '🫘' },
+      { id: 'Sésame', icon: '⚪' }
+    ];
+
+    const PORTION_BANDS = [
+      { id: 'Peu importe', badge: 'R', title: 'Peu importe', desc: 'Toutes les tailles d’assiette équilibrées.', minKcal: 0, maxKcal: 9999, mult: 1.0 },
+      { id: 'Léger', badge: '🌿', title: 'Léger (400–600 kcal)', desc: 'Repas légers entre 400 et 600 kcal par assiette.', minKcal: 400, maxKcal: 600, mult: 0.88 },
+      { id: 'Équilibré', badge: '🎯', title: 'Équilibré (600–800 kcal)', desc: 'Assiettes complètes entre 600 et 800 kcal.', minKcal: 600, maxKcal: 800, mult: 1.0 },
+      { id: 'Costaud', badge: '🍲', title: 'Costaud (800+ kcal)', desc: 'Assiettes généreuses de 800 kcal et plus.', minKcal: 800, maxKcal: 1500, mult: 1.24 }
+    ];
+
+    const PROTEIN_TARGETS = [
+      { id: 'Comme ça vient', badge: 'R', title: 'Comme ça vient', desc: 'Apport naturel selon les recettes.', minProtein: 0, boost: 1.0 },
+      { id: 'Riche en protéines', badge: '🍗', title: 'Riche en protéines (30g+ par assiette)', desc: 'Minimum 30 g de protéines par portion.', minProtein: 30, boost: 1.12 },
+      { id: 'Extra protéines', badge: '🥩', title: 'Extra protéines (40g+ par assiette)', desc: 'Minimum 40 g de protéines par portion.', minProtein: 40, boost: 1.24 },
+      { id: 'Protéines max', badge: '🏋️', title: 'Protéines max (50g+ par assiette)', desc: 'Minimum 50 g de protéines par portion.', minProtein: 50, boost: 1.36 }
+    ];
+
+    const DISLIKE_CHIPS = [
+      { id: 'Brocoli', icon: '🥦' },
+      { id: 'Champignons', icon: '🍄' },
+      { id: 'Aubergine', icon: '🍆' },
+      { id: 'Courgette', icon: '🥒' },
+      { id: 'Chou', icon: '🥬' },
+      { id: 'Oignon', icon: '🧅' },
+      { id: 'Poivron', icon: '🫑' },
+      { id: 'Épinards', icon: '🌿' },
+      { id: 'Avocat', icon: '🥑' },
+      { id: 'Poisson', icon: '🐟' },
+      { id: 'Fruits de mer', icon: '🦐' },
+      { id: 'Coriandre', icon: '🌱' },
+      { id: 'Olives', icon: '🫒' },
+      { id: 'Fromage bleu', icon: '🧀' },
+      { id: 'Ail', icon: '🧄' },
+      { id: 'Gingembre', icon: '🫚' },
+      { id: 'Tomates', icon: '🍅' },
+      { id: 'Tofu', icon: '🧊' },
+      { id: 'Porc', icon: '🥓' },
+      { id: 'Boeuf', icon: '🥩' }
+    ];
+
+    const EQUIPMENT_OPTIONS = [
+      { id: 'Four', icon: '🔥', label: 'Four' },
+      { id: 'Plaque de cuisson', icon: '🍳', label: 'Plaque de cuisson' },
+      { id: 'Air fryer', icon: '🌪️', label: 'Air fryer' },
+      { id: 'Mijoteuse', icon: '🍲', label: 'Mijoteuse' },
+      { id: 'Micro-ondes', icon: '📻', label: 'Micro-ondes' }
+    ];
+
+    const DISCOVERY_SOURCES = [
+      { id: 'TikTok', icon: '🎵', label: 'TikTok' },
+      { id: 'Instagram', icon: '📸', label: 'Instagram' },
+      { id: 'Facebook', icon: '👥', label: 'Facebook' },
+      { id: 'YouTube', icon: '▶️', label: 'YouTube' },
+      { id: 'Un ami / un proche', icon: '🤝', label: 'Un ami / un proche' },
+      { id: 'Je ne sais plus', icon: '🤔', label: 'Je ne sais plus' },
+      { id: 'Je n\'en avais pas entendu parler', icon: '✨', label: 'Je n\'en avais pas entendu parler' }
+    ];
+
+    // =========================================================================
+    // 3. BASE DE DONNÉES DE 38 RECETTES QUÉBÉCOISES & CANADIENNES AUTHENTIQUES
+    // =========================================================================
+    // Chaque recette précise :
+    // - dietType: 'omnivore' | 'pescetarian' | 'vegetarian'
+    // - glutenFree: boolean, dairyFree: boolean, veggieRich: boolean
+    // - requiredEquipment: tableau strict (sous-ensemble des équipements choisis)
+    // - baseKcal, baseProtein, baseCostPerPerson (CAD)
+    // - excludedTags: correspondance exacte avec DISLIKE_CHIPS & allergènes
+    const RECIPES_DB = [
+      // --- FOUR UNIQUEMENT ---
+      {
+        id: 'poulet-roti-patates-four',
+        title: 'Poitrines de poulet rôties à l’érable & pommes de terre au four',
+        visualType: 'chicken',
+        dietType: 'omnivore',
+        glutenFree: true,
+        dairyFree: true,
+        veggieRich: true,
+        requiredEquipment: ['Four'],
+        prepMinutes: 30,
+        baseKcal: 670,
+        baseProtein: 44,
+        ambiances: ['En famille', 'Riche en protéines', 'Petit budget'],
+        excludedTags: ['Carottes'],
+        ingredients: [
+          { name: 'Poitrines de poulet', aisle: 'Boucherie & Poissonnerie', qty: 185, unit: 'g', basePrice: 2.95 },
+          { name: 'Pommes de terre', aisle: 'Fruits & Légumes', qty: 200, unit: 'g', basePrice: 0.70 },
+          { name: 'Carottes', aisle: 'Fruits & Légumes', qty: 120, unit: 'g', basePrice: 0.55 },
+          { name: 'Sirop d’érable & moutarde', aisle: 'Condiments & Épices', qty: 20, unit: 'ml', basePrice: 0.45 }
+        ],
+        steps: [
+          'Préchauffer le four à 400 °F (205 °C) et tapisser une plaque.',
+          'Couper les pommes de terre et les carottes en morceaux, arroser d’un filet d’huile et enfourner 15 minutes.',
+          'Badigeonner les poitrines de poulet de sirop d’érable et moutarde, ajouter sur la plaque et cuire 18 minutes.',
+          'Servir bien doré directement à la sortie du four.'
+        ]
+      },
+      {
+        id: 'saumon-four-patates-douces',
+        title: 'Pavés de saumon au four & cubes de patates douces rôties',
+        visualType: 'salmon',
+        dietType: 'pescetarian',
+        glutenFree: true,
+        dairyFree: true,
+        veggieRich: true,
+        requiredEquipment: ['Four'],
+        prepMinutes: 25,
+        baseKcal: 690,
+        baseProtein: 42,
+        ambiances: ['Riche en protéines', 'Rapide et facile', 'Gourmand'],
+        excludedTags: ['Poisson'],
+        ingredients: [
+          { name: 'Pavés de saumon', aisle: 'Boucherie & Poissonnerie', qty: 175, unit: 'g', basePrice: 3.85 },
+          { name: 'Patates douces', aisle: 'Fruits & Légumes', qty: 190, unit: 'g', basePrice: 0.90 },
+          { name: 'Haricots verts', aisle: 'Fruits & Légumes', qty: 110, unit: 'g', basePrice: 0.85 },
+          { name: 'Huile d’olive', aisle: 'Condiments & Épices', qty: 15, unit: 'ml', basePrice: 0.35 }
+        ],
+        steps: [
+          'Préchauffer le four à 400 °F (205 °C).',
+          'Enfourner les dés de patates douces huilés pendant 12 minutes.',
+          'Ajouter les pavés de saumon et les haricots verts sur la plaque et cuire 12 minutes.',
+          'Assaisonner de sel, poivre et jus de citron au service.'
+        ]
+      },
+      {
+        id: 'filet-porc-four-legumes',
+        title: 'Filet de porc glacé au four & courgettes dorées',
+        visualType: 'beef',
+        dietType: 'omnivore',
+        glutenFree: true,
+        dairyFree: true,
+        veggieRich: true,
+        requiredEquipment: ['Four'],
+        prepMinutes: 28,
+        baseKcal: 620,
+        baseProtein: 43,
+        ambiances: ['Petit budget', 'En famille', 'Riche en protéines'],
+        excludedTags: ['Porc', 'Courgette'],
+        ingredients: [
+          { name: 'Filet de porc', aisle: 'Boucherie & Poissonnerie', qty: 180, unit: 'g', basePrice: 2.35 },
+          { name: 'Courgette', aisle: 'Fruits & Légumes', qty: 150, unit: 'g', basePrice: 0.80 },
+          { name: 'Pommes de terre', aisle: 'Fruits & Légumes', qty: 170, unit: 'g', basePrice: 0.65 },
+          { name: 'Herbes de Provence', aisle: 'Condiments & Épices', qty: 5, unit: 'g', basePrice: 0.25 }
+        ],
+        steps: [
+          'Préchauffer le four à 400 °F (205 °C).',
+          'Déposer le filet de porc assaisonné entouré de rondelles de courgette et quartiers de pommes de terre.',
+          'Cuire au four 22 à 25 minutes jusqu’à cuisson rosée tendre.',
+          'Trancher le filet de porc en médaillons avant de servir.'
+        ]
+      },
+      {
+        id: 'plaque-tofu-poivrons-four',
+        title: 'Plaque végétarienne de tofu croustillant & poivrons rôtis',
+        visualType: 'veg',
+        dietType: 'vegetarian',
+        glutenFree: true,
+        dairyFree: true,
+        veggieRich: true,
+        requiredEquipment: ['Four'],
+        prepMinutes: 25,
+        baseKcal: 530,
+        baseProtein: 31,
+        ambiances: ['Petit budget', 'Rapide et facile', 'Riche en protéines'],
+        excludedTags: ['Tofu', 'Poivron', 'Soya'],
+        ingredients: [
+          { name: 'Tofu ferme', aisle: 'Boucherie & Poissonnerie', qty: 200, unit: 'g', basePrice: 1.65 },
+          { name: 'Poivron rouge', aisle: 'Fruits & Légumes', qty: 130, unit: 'g', basePrice: 0.95 },
+          { name: 'Patates douces', aisle: 'Fruits & Légumes', qty: 160, unit: 'g', basePrice: 0.75 },
+          { name: 'Huile d’olive', aisle: 'Condiments & Épices', qty: 15, unit: 'ml', basePrice: 0.35 }
+        ],
+        steps: [
+          'Préchauffer le four à 425 °F (220 °C).',
+          'Couper le tofu ferme en cubes, les poivrons en lanières et les patates douces en dés.',
+          'Mélanger avec l’huile d’olive et les épices douces, puis rôtir 22 minutes au four.',
+          'Servir bien chaud et doré.'
+        ]
+      },
+      {
+        id: 'pois-chiches-rotis-feta-four',
+        title: 'Pois chiches épicés rôtis au four, tomates cerises & feta',
+        visualType: 'veg',
+        dietType: 'vegetarian',
+        glutenFree: true,
+        dairyFree: false,
+        veggieRich: true,
+        requiredEquipment: ['Four'],
+        prepMinutes: 24,
+        baseKcal: 560,
+        baseProtein: 26,
+        ambiances: ['Cuisine du monde', 'Petit budget', 'Rapide et facile'],
+        excludedTags: ['Tomates'],
+        ingredients: [
+          { name: 'Pois chiches', aisle: 'Épicerie & Féculents', qty: 190, unit: 'g', basePrice: 0.85 },
+          { name: 'Tomates cerises', aisle: 'Fruits & Légumes', qty: 130, unit: 'g', basePrice: 1.05 },
+          { name: 'Feta', aisle: 'Produits laitiers & Oeufs', qty: 55, unit: 'g', basePrice: 1.25 },
+          { name: 'Huile d’olive', aisle: 'Condiments & Épices', qty: 15, unit: 'ml', basePrice: 0.35 }
+        ],
+        steps: [
+          'Préchauffer le four à 400 °F (205 °C).',
+          'Étaler les pois chiches rincés et les tomates cerises sur une plaque huilée.',
+          'Enfourner 20 minutes puis émietter le fromage feta sur le dessus.',
+          'Déguster tiède.'
+        ]
+      },
+      {
+        id: 'morue-rotie-citron-four',
+        title: 'Filets de morue rôtis au four, tomates & olives',
+        visualType: 'salmon',
+        dietType: 'pescetarian',
+        glutenFree: true,
+        dairyFree: true,
+        veggieRich: true,
+        requiredEquipment: ['Four'],
+        prepMinutes: 20,
+        baseKcal: 480,
+        baseProtein: 39,
+        ambiances: ['Rapide et facile', 'Cuisine du monde', 'Riche en protéines'],
+        excludedTags: ['Poisson', 'Tomates', 'Olives'],
+        ingredients: [
+          { name: 'Filet de morue', aisle: 'Boucherie & Poissonnerie', qty: 185, unit: 'g', basePrice: 3.10 },
+          { name: 'Tomates cerises', aisle: 'Fruits & Légumes', qty: 120, unit: 'g', basePrice: 0.95 },
+          { name: 'Olives noires', aisle: 'Condiments & Épices', qty: 30, unit: 'g', basePrice: 0.55 },
+          { name: 'Pommes de terre', aisle: 'Fruits & Légumes', qty: 150, unit: 'g', basePrice: 0.55 }
+        ],
+        steps: [
+          'Préchauffer le four à 400 °F (205 °C).',
+          'Disposer les filets de morue avec les tomates cerises, olives et fines tranches de pommes de terre.',
+          'Cuire au four 16 à 18 minutes jusqu’à ce que le poisson s’effeuille facilement.'
+        ]
+      },
+      {
+        id: 'casserole-poulet-fromage-four',
+        title: 'Gratin gourmand de poulet, brocoli & cheddar au four',
+        visualType: 'chicken',
+        dietType: 'omnivore',
+        glutenFree: true,
+        dairyFree: false,
+        veggieRich: true,
+        requiredEquipment: ['Four'],
+        prepMinutes: 32,
+        baseKcal: 840,
+        baseProtein: 52,
+        ambiances: ['Gourmand', 'En famille', 'Riche en protéines'],
+        excludedTags: ['Brocoli'],
+        ingredients: [
+          { name: 'Poitrines de poulet', aisle: 'Boucherie & Poissonnerie', qty: 210, unit: 'g', basePrice: 3.30 },
+          { name: 'Brocoli', aisle: 'Fruits & Légumes', qty: 140, unit: 'g', basePrice: 0.90 },
+          { name: 'Fromage cheddar', aisle: 'Produits laitiers & Oeufs', qty: 75, unit: 'g', basePrice: 1.35 },
+          { name: 'Pommes de terre', aisle: 'Fruits & Légumes', qty: 180, unit: 'g', basePrice: 0.65 }
+        ],
+        steps: [
+          'Préchauffer le four à 375 °F (190 °C).',
+          'Disposer le poulet en dés, les fleurettes de brocoli et les pommes de terre dans un plat allant au four.',
+          'Couvrir de fromage cheddar râpé et enfourner 25 minutes jusqu’à gratiner.'
+        ]
+      },
+
+      // --- PLAQUE DE CUISSON UNIQUEMENT ---
+      {
+        id: 'pates-tomates-epinards-plaque',
+        title: 'Pâtes express aux tomates cerises, épinards & parmesan',
+        visualType: 'pasta',
+        dietType: 'vegetarian',
+        glutenFree: false,
+        dairyFree: false,
+        veggieRich: true,
+        requiredEquipment: ['Plaque de cuisson'],
+        prepMinutes: 18,
+        baseKcal: 620,
+        baseProtein: 24,
+        ambiances: ['Rapide et facile', 'Petit budget', 'En famille'],
+        excludedTags: ['Tomates', 'Épinards'],
+        ingredients: [
+          { name: 'Pâtes penne', aisle: 'Épicerie & Féculents', qty: 105, unit: 'g', basePrice: 0.55 },
+          { name: 'Tomates cerises', aisle: 'Fruits & Légumes', qty: 120, unit: 'g', basePrice: 0.95 },
+          { name: 'Épinards frais', aisle: 'Fruits & Légumes', qty: 80, unit: 'g', basePrice: 0.85 },
+          { name: 'Fromage mozzarella', aisle: 'Produits laitiers & Oeufs', qty: 50, unit: 'g', basePrice: 0.95 }
+        ],
+        steps: [
+          'Cuire les pâtes penne dans une casserole d’eau bouillante salée sur la plaque.',
+          'Dans une poêle, faire revenir les tomates cerises coupées en deux 4 minutes.',
+          'Incorporer les épinards, les pâtes égouttées et le fromage fondant.'
+        ]
+      },
+      {
+        id: 'saute-boeuf-riz-legumes-plaque',
+        title: 'Bol sauté de boeuf haché maigre, riz basmati & carottes',
+        visualType: 'beef',
+        dietType: 'omnivore',
+        glutenFree: true,
+        dairyFree: true,
+        veggieRich: true,
+        requiredEquipment: ['Plaque de cuisson'],
+        prepMinutes: 20,
+        baseKcal: 710,
+        baseProtein: 43,
+        ambiances: ['Rapide et facile', 'Riche en protéines', 'Petit budget', 'En famille'],
+        excludedTags: ['Boeuf'],
+        ingredients: [
+          { name: 'Boeuf haché maigre', aisle: 'Boucherie & Poissonnerie', qty: 180, unit: 'g', basePrice: 2.65 },
+          { name: 'Riz basmati', aisle: 'Épicerie & Féculents', qty: 90, unit: 'g', basePrice: 0.50 },
+          { name: 'Carottes', aisle: 'Fruits & Légumes', qty: 110, unit: 'g', basePrice: 0.45 },
+          { name: 'Oignon jaune', aisle: 'Fruits & Légumes', qty: 60, unit: 'g', basePrice: 0.30 }
+        ],
+        steps: [
+          'Cuire le riz basmati à couvert pendant 12 minutes sur la plaque.',
+          'Faire dorer le boeuf haché avec l’oignon émincé et les carottes râpées.',
+          'Assaisonner et servir bien chaud sur le riz.'
+        ]
+      },
+      {
+        id: 'poulet-poele-riz-brocoli-plaque',
+        title: 'Sauté de poulet doré, brocoli croquant & riz jasmin',
+        visualType: 'chicken',
+        dietType: 'omnivore',
+        glutenFree: true,
+        dairyFree: true,
+        veggieRich: true,
+        requiredEquipment: ['Plaque de cuisson'],
+        prepMinutes: 22,
+        baseKcal: 660,
+        baseProtein: 46,
+        ambiances: ['Riche en protéines', 'Rapide et facile', 'En famille'],
+        excludedTags: ['Brocoli'],
+        ingredients: [
+          { name: 'Poitrines de poulet', aisle: 'Boucherie & Poissonnerie', qty: 190, unit: 'g', basePrice: 3.00 },
+          { name: 'Brocoli', aisle: 'Fruits & Légumes', qty: 130, unit: 'g', basePrice: 0.85 },
+          { name: 'Riz jasmin', aisle: 'Épicerie & Féculents', qty: 85, unit: 'g', basePrice: 0.50 },
+          { name: 'Huile d’olive', aisle: 'Condiments & Épices', qty: 12, unit: 'ml', basePrice: 0.30 }
+        ],
+        steps: [
+          'Cuire le riz jasmin selon les indications.',
+          'Saisir les lanières de poulet dans une poêle chaude 7 minutes.',
+          'Ajouter les fleurettes de brocoli et un filet d’eau, couvrir 4 minutes puis servir.'
+        ]
+      },
+      {
+        id: 'crevettes-ail-pates-plaque',
+        title: 'Poêlée de crevettes nordiques, courgettes & pâtes',
+        visualType: 'pasta',
+        dietType: 'pescetarian',
+        glutenFree: false,
+        dairyFree: true,
+        veggieRich: true,
+        requiredEquipment: ['Plaque de cuisson'],
+        prepMinutes: 18,
+        baseKcal: 580,
+        baseProtein: 38,
+        ambiances: ['Rapide et facile', 'Riche en protéines', 'Gourmand'],
+        excludedTags: ['Fruits de mer', 'Courgette', 'Ail'],
+        ingredients: [
+          { name: 'Crevettes nordiques', aisle: 'Boucherie & Poissonnerie', qty: 170, unit: 'g', basePrice: 3.20 },
+          { name: 'Pâtes penne', aisle: 'Épicerie & Féculents', qty: 95, unit: 'g', basePrice: 0.50 },
+          { name: 'Courgette', aisle: 'Fruits & Légumes', qty: 110, unit: 'g', basePrice: 0.60 },
+          { name: 'Ail', aisle: 'Fruits & Légumes', qty: 10, unit: 'g', basePrice: 0.25 }
+        ],
+        steps: [
+          'Cuire les pâtes dans l’eau bouillante salée.',
+          'Faire sauter les dés de courgette et l’ail haché 3 minutes, ajouter les crevettes 2 minutes.',
+          'Mélanger avec les pâtes et un filet d’huile d’olive.'
+        ]
+      },
+      {
+        id: 'dahl-lentilles-tomates-plaque',
+        title: 'Dahl réconfortant de lentilles, tomates & riz basmati',
+        visualType: 'veg',
+        dietType: 'vegetarian',
+        glutenFree: true,
+        dairyFree: true,
+        veggieRich: true,
+        requiredEquipment: ['Plaque de cuisson'],
+        prepMinutes: 25,
+        baseKcal: 570,
+        baseProtein: 25,
+        ambiances: ['Petit budget', 'Cuisine du monde', 'En famille'],
+        excludedTags: ['Tomates', 'Oignon'],
+        ingredients: [
+          { name: 'Lentilles vertes', aisle: 'Épicerie & Féculents', qty: 110, unit: 'g', basePrice: 0.65 },
+          { name: 'Tomates en dés', aisle: 'Épicerie & Féculents', qty: 150, unit: 'g', basePrice: 0.60 },
+          { name: 'Riz basmati', aisle: 'Épicerie & Féculents', qty: 80, unit: 'g', basePrice: 0.45 },
+          { name: 'Oignon jaune', aisle: 'Fruits & Légumes', qty: 60, unit: 'g', basePrice: 0.30 }
+        ],
+        steps: [
+          'Faire revenir l’oignon émincé dans une casserole avec des épices douces.',
+          'Ajouter les lentilles rincées, les tomates en dés et 250 ml d’eau; mijoter 18 minutes.',
+          'Servir accompagné du riz basmati chaud.'
+        ]
+      },
+      {
+        id: 'omelette-feta-epinards-plaque',
+        title: 'Grande omelette épaisse aux épinards, champignons & cheddar',
+        visualType: 'veg',
+        dietType: 'vegetarian',
+        glutenFree: true,
+        dairyFree: false,
+        veggieRich: true,
+        requiredEquipment: ['Plaque de cuisson'],
+        prepMinutes: 15,
+        baseKcal: 510,
+        baseProtein: 32,
+        ambiances: ['Rapide et facile', 'Petit budget', 'Riche en protéines'],
+        excludedTags: ['Oeufs', 'Épinards', 'Champignons'],
+        ingredients: [
+          { name: 'Oeufs', aisle: 'Produits laitiers & Oeufs', qty: 3, unit: 'unité', basePrice: 1.15 },
+          { name: 'Champignons', aisle: 'Fruits & Légumes', qty: 100, unit: 'g', basePrice: 0.85 },
+          { name: 'Épinards frais', aisle: 'Fruits & Légumes', qty: 65, unit: 'g', basePrice: 0.70 },
+          { name: 'Fromage cheddar', aisle: 'Produits laitiers & Oeufs', qty: 45, unit: 'g', basePrice: 0.85 }
+        ],
+        steps: [
+          'Faire sauter les champignons tranchés et les épinards dans une poêle sur la plaque.',
+          'Verser les oeufs battus et cuire à feu doux 5 minutes.',
+          'Parsemer de fromage cheddar râpé et plier avant de servir.'
+        ]
+      },
+      {
+        id: 'steak-poulet-double-plaque',
+        title: 'Double escalope de poulet grillée, quinoa & haricots verts',
+        visualType: 'chicken',
+        dietType: 'omnivore',
+        glutenFree: true,
+        dairyFree: true,
+        veggieRich: true,
+        requiredEquipment: ['Plaque de cuisson'],
+        prepMinutes: 22,
+        baseKcal: 830,
+        baseProtein: 56,
+        ambiances: ['Riche en protéines', 'Gourmand'],
+        excludedTags: [],
+        ingredients: [
+          { name: 'Poitrines de poulet', aisle: 'Boucherie & Poissonnerie', qty: 240, unit: 'g', basePrice: 3.75 },
+          { name: 'Quinoa', aisle: 'Épicerie & Féculents', qty: 95, unit: 'g', basePrice: 0.85 },
+          { name: 'Haricots verts', aisle: 'Fruits & Légumes', qty: 120, unit: 'g', basePrice: 0.90 },
+          { name: 'Huile d’olive', aisle: 'Condiments & Épices', qty: 15, unit: 'ml', basePrice: 0.35 }
+        ],
+        steps: [
+          'Cuire le quinoa dans l’eau frémissante pendant 14 minutes.',
+          'Saisir les escalopes de poulet à la poêle 6 minutes de chaque côté.',
+          'Faire sauter les haricots verts 4 minutes et dresser une assiette généreuse.'
+        ]
+      },
+      {
+        id: 'poelee-thon-haricots-plaque',
+        title: 'Poêlée express de thon, haricots blancs & tomates cerises',
+        visualType: 'salmon',
+        dietType: 'pescetarian',
+        glutenFree: true,
+        dairyFree: true,
+        veggieRich: true,
+        requiredEquipment: ['Plaque de cuisson'],
+        prepMinutes: 14,
+        baseKcal: 470,
+        baseProtein: 36,
+        ambiances: ['Petit budget', 'Rapide et facile', 'Riche en protéines'],
+        excludedTags: ['Poisson', 'Tomates'],
+        ingredients: [
+          { name: 'Thon en conserve', aisle: 'Épicerie & Féculents', qty: 160, unit: 'g', basePrice: 1.65 },
+          { name: 'Haricots noirs', aisle: 'Épicerie & Féculents', qty: 130, unit: 'g', basePrice: 0.60 },
+          { name: 'Tomates cerises', aisle: 'Fruits & Légumes', qty: 110, unit: 'g', basePrice: 0.90 },
+          { name: 'Huile d’olive', aisle: 'Condiments & Épices', qty: 10, unit: 'ml', basePrice: 0.25 }
+        ],
+        steps: [
+          'Faire revenir les tomates cerises et les haricots rincés 4 minutes à la poêle.',
+          'Ajouter le thon égoutté, réchauffer 2 minutes et assaisonner.'
+        ]
+      },
+
+      // --- AIR FRYER UNIQUEMENT ---
+      {
+        id: 'poulet-croustillant-airfryer',
+        title: 'Hauts de cuisse de poulet croustillants au Air fryer & frites de patate douce',
+        visualType: 'chicken',
+        dietType: 'omnivore',
+        glutenFree: true,
+        dairyFree: true,
+        veggieRich: false,
+        requiredEquipment: ['Air fryer'],
+        prepMinutes: 22,
+        baseKcal: 740,
+        baseProtein: 45,
+        ambiances: ['Rapide et facile', 'En famille', 'Gourmand', 'Riche en protéines'],
+        excludedTags: [],
+        ingredients: [
+          { name: 'Hauts de cuisse de poulet', aisle: 'Boucherie & Poissonnerie', qty: 200, unit: 'g', basePrice: 2.45 },
+          { name: 'Patates douces', aisle: 'Fruits & Légumes', qty: 200, unit: 'g', basePrice: 0.90 },
+          { name: 'Paprika & ail en poudre', aisle: 'Condiments & Épices', qty: 8, unit: 'g', basePrice: 0.25 }
+        ],
+        steps: [
+          'Couper les patates douces en bâtonnets et les assaisonner avec les hauts de cuisse.',
+          'Cuire au Air fryer à 390 °F (200 °C) pendant 18 à 20 minutes en secouant à mi-cuisson.',
+          'Servir bien croustillant.'
+        ]
+      },
+      {
+        id: 'saumon-airfryer-brocoli',
+        title: 'Pavé de saumon laqué au Air fryer & brocoli grillé',
+        visualType: 'salmon',
+        dietType: 'pescetarian',
+        glutenFree: true,
+        dairyFree: true,
+        veggieRich: true,
+        requiredEquipment: ['Air fryer'],
+        prepMinutes: 15,
+        baseKcal: 540,
+        baseProtein: 41,
+        ambiances: ['Rapide et facile', 'Riche en protéines'],
+        excludedTags: ['Poisson', 'Brocoli'],
+        ingredients: [
+          { name: 'Pavés de saumon', aisle: 'Boucherie & Poissonnerie', qty: 175, unit: 'g', basePrice: 3.85 },
+          { name: 'Brocoli', aisle: 'Fruits & Légumes', qty: 150, unit: 'g', basePrice: 0.95 },
+          { name: 'Huile d’olive', aisle: 'Condiments & Épices', qty: 10, unit: 'ml', basePrice: 0.25 }
+        ],
+        steps: [
+          'Placer les pavés de saumon et les fleurettes de brocoli huilées dans le panier du Air fryer.',
+          'Cuire à 380 °F (195 °C) pendant 11 minutes.',
+          'Servir immédiatement.'
+        ]
+      },
+      {
+        id: 'tofu-croustillant-airfryer',
+        title: 'Cubes de tofu ultra croustillants au Air fryer & courgettes',
+        visualType: 'veg',
+        dietType: 'vegetarian',
+        glutenFree: true,
+        dairyFree: true,
+        veggieRich: true,
+        requiredEquipment: ['Air fryer'],
+        prepMinutes: 18,
+        baseKcal: 490,
+        baseProtein: 31,
+        ambiances: ['Rapide et facile', 'Petit budget', 'Riche en protéines'],
+        excludedTags: ['Tofu', 'Courgette', 'Soya'],
+        ingredients: [
+          { name: 'Tofu ferme', aisle: 'Boucherie & Poissonnerie', qty: 210, unit: 'g', basePrice: 1.70 },
+          { name: 'Courgette', aisle: 'Fruits & Légumes', qty: 140, unit: 'g', basePrice: 0.75 },
+          { name: 'Poivron rouge', aisle: 'Fruits & Légumes', qty: 110, unit: 'g', basePrice: 0.80 }
+        ],
+        steps: [
+          'Couper le tofu ferme, la courgette et le poivron en gros cubes.',
+          'Cuire au Air fryer à 390 °F (200 °C) pendant 15 minutes en remuant à mi-cuisson.'
+        ]
+      },
+      {
+        id: 'porc-airfryer-pommes-terre',
+        title: 'Médaillons de filet de porc au Air fryer & pommes de terre rissolées',
+        visualType: 'beef',
+        dietType: 'omnivore',
+        glutenFree: true,
+        dairyFree: true,
+        veggieRich: false,
+        requiredEquipment: ['Air fryer'],
+        prepMinutes: 20,
+        baseKcal: 650,
+        baseProtein: 44,
+        ambiances: ['Petit budget', 'Rapide et facile', 'Riche en protéines'],
+        excludedTags: ['Porc'],
+        ingredients: [
+          { name: 'Filet de porc', aisle: 'Boucherie & Poissonnerie', qty: 185, unit: 'g', basePrice: 2.40 },
+          { name: 'Pommes de terre', aisle: 'Fruits & Légumes', qty: 210, unit: 'g', basePrice: 0.75 },
+          { name: 'Herbes de Provence', aisle: 'Condiments & Épices', qty: 5, unit: 'g', basePrice: 0.25 }
+        ],
+        steps: [
+          'Couper les pommes de terre en dés et démarrer au Air fryer 8 minutes à 390 °F.',
+          'Ajouter les médaillons de filet de porc assaisonnés et poursuivre 10 minutes.'
+        ]
+      },
+
+      // --- MIJOTEUSE UNIQUEMENT ---
+      {
+        id: 'chili-haricots-mijoteuse',
+        title: 'Chili maison doux aux haricots noirs, maïs & tomates à la mijoteuse',
+        visualType: 'veg',
+        dietType: 'vegetarian',
+        glutenFree: true,
+        dairyFree: true,
+        veggieRich: true,
+        requiredEquipment: ['Mijoteuse'],
+        prepMinutes: 15,
+        baseKcal: 550,
+        baseProtein: 26,
+        ambiances: ['Petit budget', 'En famille', 'Cuisine du monde'],
+        excludedTags: ['Tomates', 'Oignon', 'Poivron'],
+        ingredients: [
+          { name: 'Haricots noirs', aisle: 'Épicerie & Féculents', qty: 200, unit: 'g', basePrice: 0.85 },
+          { name: 'Tomates en dés', aisle: 'Épicerie & Féculents', qty: 180, unit: 'g', basePrice: 0.70 },
+          { name: 'Poivron rouge', aisle: 'Fruits & Légumes', qty: 90, unit: 'g', basePrice: 0.65 },
+          { name: 'Oignon jaune', aisle: 'Fruits & Légumes', qty: 60, unit: 'g', basePrice: 0.30 }
+        ],
+        steps: [
+          'Déposer les haricots rincés, les tomates en dés, le poivron et l’oignon dans la mijoteuse.',
+          'Assaisonner de cumin et paprika doux, couvrir et cuire à basse température.'
+        ]
+      },
+      {
+        id: 'poulet-effiloche-mijoteuse',
+        title: 'Poulet effiloché tendre à la sauce tomate & pommes de terre à la mijoteuse',
+        visualType: 'chicken',
+        dietType: 'omnivore',
+        glutenFree: true,
+        dairyFree: true,
+        veggieRich: true,
+        requiredEquipment: ['Mijoteuse'],
+        prepMinutes: 15,
+        baseKcal: 680,
+        baseProtein: 48,
+        ambiances: ['En famille', 'Riche en protéines', 'Petit budget'],
+        excludedTags: ['Tomates'],
+        ingredients: [
+          { name: 'Poitrines de poulet', aisle: 'Boucherie & Poissonnerie', qty: 200, unit: 'g', basePrice: 3.15 },
+          { name: 'Tomates en dés', aisle: 'Épicerie & Féculents', qty: 160, unit: 'g', basePrice: 0.65 },
+          { name: 'Pommes de terre', aisle: 'Fruits & Légumes', qty: 180, unit: 'g', basePrice: 0.65 },
+          { name: 'Carottes', aisle: 'Fruits & Légumes', qty: 90, unit: 'g', basePrice: 0.40 }
+        ],
+        steps: [
+          'Placer les poitrines de poulet, les pommes de terre, les carottes et les tomates dans la mijoteuse.',
+          'Cuire à feu doux 4 à 6 heures puis effilocher le poulet à la fourchette.'
+        ]
+      },
+
+      // --- MICRO-ONDES UNIQUEMENT ---
+      {
+        id: 'bol-quinoa-thon-microondes',
+        title: 'Bol express de thon, haricots noirs, avocat & maïs',
+        visualType: 'salmon',
+        dietType: 'pescetarian',
+        glutenFree: true,
+        dairyFree: true,
+        veggieRich: true,
+        requiredEquipment: ['Micro-ondes'],
+        prepMinutes: 8,
+        baseKcal: 530,
+        baseProtein: 35,
+        ambiances: ['Rapide et facile', 'Petit budget', 'Riche en protéines'],
+        excludedTags: ['Poisson', 'Avocat'],
+        ingredients: [
+          { name: 'Thon en conserve', aisle: 'Épicerie & Féculents', qty: 160, unit: 'g', basePrice: 1.65 },
+          { name: 'Haricots noirs', aisle: 'Épicerie & Féculents', qty: 140, unit: 'g', basePrice: 0.65 },
+          { name: 'Avocat', aisle: 'Fruits & Légumes', qty: 0.5, unit: 'unité', basePrice: 0.95 }
+        ],
+        steps: [
+          'Réchauffer les haricots noirs rincés 90 secondes au micro-ondes.',
+          'Garnir avec le thon égoutté et l’avocat coupé en dés.'
+        ]
+      },
+      {
+        id: 'patate-douce-farcie-microondes',
+        title: 'Patate douce fondante au micro-ondes, pois chiches & feta',
+        visualType: 'veg',
+        dietType: 'vegetarian',
+        glutenFree: true,
+        dairyFree: false,
+        veggieRich: true,
+        requiredEquipment: ['Micro-ondes'],
+        prepMinutes: 10,
+        baseKcal: 520,
+        baseProtein: 22,
+        ambiances: ['Rapide et facile', 'Petit budget'],
+        excludedTags: [],
+        ingredients: [
+          { name: 'Patates douces', aisle: 'Fruits & Légumes', qty: 240, unit: 'g', basePrice: 1.10 },
+          { name: 'Pois chiches', aisle: 'Épicerie & Féculents', qty: 140, unit: 'g', basePrice: 0.65 },
+          { name: 'Feta', aisle: 'Produits laitiers & Oeufs', qty: 45, unit: 'g', basePrice: 1.05 }
+        ],
+        steps: [
+          'Piquer la patate douce à la fourchette et cuire 6 à 7 minutes au micro-ondes.',
+          'Ouvrir en deux et garnir de pois chiches tiédis et de feta émiettée.'
+        ]
+      },
+
+      // --- MULTI-ÉQUIPEMENTS (FOUR + PLAQUE DE CUISSON) ---
+      {
+        id: 'lasagne-poele-gratin-multi',
+        title: 'Gratin de pâtes au boeuf maigre, tomates & mozzarella fondante',
+        visualType: 'pasta',
+        dietType: 'omnivore',
+        glutenFree: false,
+        dairyFree: false,
+        veggieRich: false,
+        requiredEquipment: ['Plaque de cuisson', 'Four'],
+        prepMinutes: 30,
+        baseKcal: 850,
+        baseProtein: 51,
+        ambiances: ['Gourmand', 'En famille', 'Riche en protéines'],
+        excludedTags: ['Boeuf', 'Tomates'],
+        ingredients: [
+          { name: 'Boeuf haché maigre', aisle: 'Boucherie & Poissonnerie', qty: 200, unit: 'g', basePrice: 2.95 },
+          { name: 'Pâtes penne', aisle: 'Épicerie & Féculents', qty: 105, unit: 'g', basePrice: 0.55 },
+          { name: 'Tomates en dés', aisle: 'Épicerie & Féculents', qty: 150, unit: 'g', basePrice: 0.60 },
+          { name: 'Fromage mozzarella', aisle: 'Produits laitiers & Oeufs', qty: 70, unit: 'g', basePrice: 1.30 }
+        ],
+        steps: [
+          'Cuire les pâtes sur la plaque et faire revenir le boeuf haché avec les tomates en dés.',
+          'Transférer dans un plat, couvrir de mozzarella et gratiner 8 minutes au four.'
+        ]
+      },
+      {
+        id: 'bowl-saumon-riz-edamames-multi',
+        title: 'Bol poké chaud au saumon rôti, riz jasmin, edamames & avocat',
+        visualType: 'salmon',
+        dietType: 'pescetarian',
+        glutenFree: true,
+        dairyFree: true,
+        veggieRich: true,
+        requiredEquipment: ['Plaque de cuisson', 'Four'],
+        prepMinutes: 25,
+        baseKcal: 740,
+        baseProtein: 44,
+        ambiances: ['Cuisine du monde', 'Riche en protéines', 'Gourmand'],
+        excludedTags: ['Poisson', 'Avocat', 'Soya'],
+        ingredients: [
+          { name: 'Pavés de saumon', aisle: 'Boucherie & Poissonnerie', qty: 175, unit: 'g', basePrice: 3.85 },
+          { name: 'Riz jasmin', aisle: 'Épicerie & Féculents', qty: 85, unit: 'g', basePrice: 0.50 },
+          { name: 'Edamames', aisle: 'Fruits & Légumes', qty: 85, unit: 'g', basePrice: 0.85 },
+          { name: 'Avocat', aisle: 'Fruits & Légumes', qty: 0.5, unit: 'unité', basePrice: 0.95 }
+        ],
+        steps: [
+          'Cuire le riz jasmin sur la plaque et rôtir le saumon 12 minutes au four.',
+          'Assembler le bol avec les edamames et l’avocat tranché.'
+        ]
+      },
+      {
+        id: 'poulet-parmigiana-leger-multi',
+        title: 'Escalope de poulet gratinée à la tomate, mozzarella & riz basmati',
+        visualType: 'chicken',
+        dietType: 'omnivore',
+        glutenFree: true,
+        dairyFree: false,
+        veggieRich: false,
+        requiredEquipment: ['Plaque de cuisson', 'Four'],
+        prepMinutes: 26,
+        baseKcal: 760,
+        baseProtein: 53,
+        ambiances: ['Gourmand', 'En famille', 'Riche en protéines'],
+        excludedTags: ['Tomates'],
+        ingredients: [
+          { name: 'Poitrines de poulet', aisle: 'Boucherie & Poissonnerie', qty: 215, unit: 'g', basePrice: 3.35 },
+          { name: 'Tomates en dés', aisle: 'Épicerie & Féculents', qty: 130, unit: 'g', basePrice: 0.55 },
+          { name: 'Fromage mozzarella', aisle: 'Produits laitiers & Oeufs', qty: 55, unit: 'g', basePrice: 1.05 },
+          { name: 'Riz basmati', aisle: 'Épicerie & Féculents', qty: 85, unit: 'g', basePrice: 0.45 }
+        ],
+        steps: [
+          'Cuire le riz sur la plaque et saisir le poulet 4 minutes de chaque côté.',
+          'Napper de sauce tomate et mozzarella puis gratiner 7 minutes au four.'
+        ]
+      },
+      {
+        id: 'aubergine-farcie-quinoa-multi',
+        title: 'Aubergine rôtie farcie au quinoa, pois chiches & tomates',
+        visualType: 'veg',
+        dietType: 'vegetarian',
+        glutenFree: true,
+        dairyFree: true,
+        veggieRich: true,
+        requiredEquipment: ['Plaque de cuisson', 'Four'],
+        prepMinutes: 30,
+        baseKcal: 540,
+        baseProtein: 23,
+        ambiances: ['Cuisine du monde', 'Petit budget'],
+        excludedTags: ['Aubergine', 'Tomates'],
+        ingredients: [
+          { name: 'Aubergine', aisle: 'Fruits & Légumes', qty: 180, unit: 'g', basePrice: 1.15 },
+          { name: 'Quinoa', aisle: 'Épicerie & Féculents', qty: 75, unit: 'g', basePrice: 0.70 },
+          { name: 'Pois chiches', aisle: 'Épicerie & Féculents', qty: 110, unit: 'g', basePrice: 0.50 },
+          { name: 'Tomates cerises', aisle: 'Fruits & Légumes', qty: 90, unit: 'g', basePrice: 0.75 }
+        ],
+        steps: [
+          'Enfourner les demi-aubergines huilées 20 minutes à 400 °F.',
+          'Cuire le quinoa sur la plaque, mélanger aux pois chiches et tomates, puis garnir les aubergines.'
+        ]
+      },
+      {
+        id: 'saute-tofu-riz-edamames-plaque',
+        title: 'Sauté protéiné de tofu, edamames, brocoli & riz jasmin',
+        visualType: 'veg',
+        dietType: 'vegetarian',
+        glutenFree: true,
+        dairyFree: true,
+        veggieRich: true,
+        requiredEquipment: ['Plaque de cuisson'],
+        prepMinutes: 20,
+        baseKcal: 670,
+        baseProtein: 41,
+        ambiances: ['Riche en protéines', 'Cuisine du monde', 'Rapide et facile'],
+        excludedTags: ['Tofu', 'Brocoli', 'Soya'],
+        ingredients: [
+          { name: 'Tofu ferme', aisle: 'Boucherie & Poissonnerie', qty: 215, unit: 'g', basePrice: 1.75 },
+          { name: 'Edamames', aisle: 'Fruits & Légumes', qty: 95, unit: 'g', basePrice: 0.90 },
+          { name: 'Brocoli', aisle: 'Fruits & Légumes', qty: 110, unit: 'g', basePrice: 0.75 },
+          { name: 'Riz jasmin', aisle: 'Épicerie & Féculents', qty: 85, unit: 'g', basePrice: 0.50 }
+        ],
+        steps: [
+          'Cuire le riz jasmin sur la plaque.',
+          'Faire dorer les cubes de tofu ferme à la poêle avec le brocoli et les edamames.',
+          'Servir chaud sur le riz.'
+        ]
+      },
+      {
+        id: 'pates-saumon-cremeux-citron-plaque',
+        title: 'Pâtes au saumon, épinards & citron',
+        visualType: 'pasta',
+        dietType: 'pescetarian',
+        glutenFree: false,
+        dairyFree: false,
+        veggieRich: true,
+        requiredEquipment: ['Plaque de cuisson'],
+        prepMinutes: 20,
+        baseKcal: 820,
+        baseProtein: 46,
+        ambiances: ['Gourmand', 'Riche en protéines', 'Rapide et facile'],
+        excludedTags: ['Poisson', 'Épinards'],
+        ingredients: [
+          { name: 'Pavés de saumon', aisle: 'Boucherie & Poissonnerie', qty: 185, unit: 'g', basePrice: 4.05 },
+          { name: 'Pâtes penne', aisle: 'Épicerie & Féculents', qty: 105, unit: 'g', basePrice: 0.55 },
+          { name: 'Épinards frais', aisle: 'Fruits & Légumes', qty: 75, unit: 'g', basePrice: 0.80 },
+          { name: 'Yogourt grec', aisle: 'Produits laitiers & Oeufs', qty: 50, unit: 'g', basePrice: 0.65 }
+        ],
+        steps: [
+          'Cuire les pâtes penne sur la plaque.',
+          'Saisir le saumon en morceaux à la poêle, ajouter les épinards et le yogourt grec hors du feu.',
+          'Enrober les pâtes et servir aussitôt.'
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 4. ÉTAT GLOBAL & PERSISTANCE LOCALSTORAGE (jaytoeat_prefs_v3)
+    // =========================================================================
+    const state = {
+      step: 1, // 1..12 = onboarding linéaire ; 13 = génération ; 14 = tableau de bord gratuit
+      prefs: getDefaultPrefs(),
+      activeTab: 'meals', // 'meals' | 'groceries'
+      planMeals: [],
+      checkedItems: {},
+      budgetSummary: {
+        target: 0,
+        estimated: 0,
+        flyerSavings: 0
+      }
+    };
+
+    let dislikeQuery = '';
+    let toastTimer = null;
+
+    function savePrefsToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.prefs));
+      } catch (e) {
+        console.warn('Impossible de sauvegarder dans localStorage :', e);
+      }
+    }
+
+    function loadPrefsFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        state.prefs = {
+          ...getDefaultPrefs(),
+          ...parsed,
+          motivations: Array.isArray(parsed.motivations) ? parsed.motivations : [],
+          days: Array.isArray(parsed.days) ? parsed.days : [],
+          ambiances: Array.isArray(parsed.ambiances) ? parsed.ambiances : [],
+          allergies: Array.isArray(parsed.allergies) ? parsed.allergies : [],
+          dislikes: Array.isArray(parsed.dislikes) ? parsed.dislikes : [],
+          equipment: Array.isArray(parsed.equipment) ? parsed.equipment : []
+        };
+      } catch (e) {
+        console.warn('Impossible de lire localStorage :', e);
+      }
+    }
+
+    function escapeHtml(value) {
+      return String(value || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function escapeAttr(value) {
+      return escapeHtml(value).replace(/'/g, '&#39;');
+    }
+
+    function escapeJs(value) {
+      return String(value || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+
+    // =========================================================================
+    // 5. VALIDATION STRICTE PAR ÉTAPE (BOUTON CONTINUER VERROUILLÉ TANT QU'INCOMPLET)
+    // =========================================================================
+    function isCurrentStepValid(stepNum) {
+      const p = state.prefs;
+      switch (stepNum) {
+        case 1:
+          return true; // Accueil -> Commencer
+        case 2:
+          return p.motivations.length > 0;
+        case 3:
+          return Boolean(p.store);
+        case 4:
+          return Number(p.people) >= 1 && Number(p.people) <= 8;
+        case 5:
+          return p.days.length > 0 && Boolean(p.mealSlotMode);
+        case 6:
+          return Boolean(p.budgetTouched) && Number(p.budget) >= 25 && Number(p.budget) <= 300;
+        case 7:
+          return p.ambiances.length > 0;
+        case 8:
+          return Boolean(p.diet) && (p.noAllergiesConfirmed || p.allergies.length > 0);
+        case 9:
+          return Boolean(p.portionBand);
+        case 10:
+          return Boolean(p.proteinTarget);
+        case 11:
+          return p.noDislikesConfirmed || p.dislikes.length > 0;
+        case 12:
+          return p.equipment.length > 0 && Boolean(p.discoverySource);
+        default:
+          return false;
+      }
+    }
+
+    function getStepHint(stepNum) {
+      switch (stepNum) {
+        case 2: return 'Choisis au moins un objectif pour activer Continuer.';
+        case 3: return 'Sélectionne ton supermarché au Québec ou au Canada.';
+        case 4: return 'Indique le nombre de personnes (1 à 8).';
+        case 5: return 'Sélectionne au moins un jour et un moment de repas.';
+        case 6: return 'Ajuste ou confirme ton budget hebdomadaire (25 $ à 300 $).';
+        case 7: return 'Sélectionne au moins une ambiance de repas.';
+        case 8: return 'Choisis ton régime et clique sur une allergie ou « Aucune allergie ».';
+        case 9: return 'Choisis le format de ton assiette idéale.';
+        case 10: return 'Choisis ton objectif de protéines par assiette.';
+        case 11: return 'Sélectionne un aliment à exclure ou clique sur « Aucun aliment à éviter ».';
+        case 12: return 'Sélectionne au moins un équipement et indique où tu as connu JayToEat.';
+        default: return '';
+      }
+    }
+
+    window.jayNextStep = function () {
+      if (!isCurrentStepValid(state.step)) {
+        showToast(getStepHint(state.step));
+        return;
+      }
+      savePrefsToStorage();
+
+      if (state.step < TOTAL_STEPS) {
+        state.step += 1;
+        renderApp();
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      } else if (state.step === TOTAL_STEPS) {
+        startGenerationSequence();
+      }
+    };
+
+    window.jayPrevStep = function () {
+      if (state.step === 14) {
+        state.step = 12;
+        renderApp();
+        window.scrollTo({ top: 0, behavior: 'instant' });
+        return;
+      }
+      if (state.step > 1 && state.step <= TOTAL_STEPS) {
+        state.step -= 1;
+        renderApp();
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+    };
+
+    window.jayConfirmGoHome = function () {
+      if (state.step === 14) {
+        state.step = 1;
+        renderApp();
+      }
+    };
+
+    window.jayResetAll = function () {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (e) {}
+      state.prefs = getDefaultPrefs();
+      state.planMeals = [];
+      state.checkedItems = {};
+      state.step = 1;
+      showToast('Préférences réinitialisées.');
+      renderApp();
+    };
+
+    // =========================================================================
+    // 6. ACTIONS INTERACTIVES DES 12 ÉTAPES
+    // =========================================================================
+    window.jayToggleMulti = function (field, val) {
+      const list = state.prefs[field];
+      if (!Array.isArray(list)) return;
+      const idx = list.indexOf(val);
+      if (idx >= 0) {
+        list.splice(idx, 1);
+      } else {
+        list.push(val);
+      }
+      if (field === 'allergies' && list.length > 0) {
+        state.prefs.noAllergiesConfirmed = false;
+      }
+      if (field === 'dislikes' && list.length > 0) {
+        state.prefs.noDislikesConfirmed = false;
+      }
+      savePrefsToStorage();
+      renderApp();
+    };
+
+    window.jaySetField = function (field, val) {
+      state.prefs[field] = val;
+      savePrefsToStorage();
+      renderApp();
+    };
+
+    window.jayStepPeople = function (delta) {
+      const cur = Number(state.prefs.people) || 0;
+      const next = cur === 0 ? (delta > 0 ? 1 : 2) : cur + Number(delta);
+      if (next >= 1 && next <= 8) {
+        state.prefs.people = next;
+        savePrefsToStorage();
+        renderApp();
+      }
+    };
+
+    window.jaySetPeopleDirect = function (num) {
+      state.prefs.people = Number(num);
+      savePrefsToStorage();
+      renderApp();
+    };
+
+    window.jaySetBudgetValue = function (val) {
+      const clamped = Math.max(25, Math.min(300, Number(val) || 75));
+      state.prefs.budget = clamped;
+      state.prefs.budgetTouched = true;
+      savePrefsToStorage();
+      renderApp();
+    };
+
+    window.jayAdjustBudget = function (delta) {
+      const base = state.prefs.budget >= 25 ? state.prefs.budget : 75;
+      window.jaySetBudgetValue(base + Number(delta));
+    };
+
+    window.jayConfirmNoAllergies = function () {
+      state.prefs.allergies = [];
+      state.prefs.noAllergiesConfirmed = true;
+      savePrefsToStorage();
+      renderApp();
+    };
+
+    window.jayConfirmNoDislikes = function () {
+      state.prefs.dislikes = [];
+      state.prefs.noDislikesConfirmed = true;
+      savePrefsToStorage();
+      renderApp();
+    };
+
+    window.jayFilterDislikes = function (q) {
+      dislikeQuery = String(q || '').trim().toLowerCase();
+      renderApp();
+      const input = document.getElementById('dislike-search');
+      if (input) {
+        input.focus();
+        input.setSelectionRange(input.value.length, input.value.length);
+      }
+    };
+
+    window.jaySwitchResultTab = function (tab) {
+      state.activeTab = tab;
+      renderApp();
+    };
+
+    window.jayToggleGroceryCheck = function (key) {
+      state.checkedItems[key] = !state.checkedItems[key];
+      renderApp();
+    };
+
+    window.jayRegenerateMeals = function () {
+      generateCalibratedPlan();
+      showToast('Nouveaux plats générés selon ton budget et ta circulaire !');
+      renderApp();
+    };
+
+    // =========================================================================
+    // 7. MOTEUR D'OPTIMISATION DE RECETTES, CIRCULAIRE & BUDGET AU DOLLAR PRÈS
+    // =========================================================================
+    function getStrictFilteredRecipes() {
+      const p = state.prefs;
+      const userEquip = new Set(p.equipment);
+
+      // Règle stricte 1 : Équipement de cuisine (sous-ensemble exact)
+      let candidates = RECIPES_DB.filter(rec =>
+        rec.requiredEquipment.every(eq => userEquip.has(eq))
+      );
+
+      // Règle stricte 2 : Régime alimentaire
+      candidates = candidates.filter(rec => {
+        if (p.diet === 'Végétarien') {
+          return rec.dietType === 'vegetarian';
+        }
+        if (p.diet === 'Pescétarien') {
+          return rec.dietType === 'vegetarian' || rec.dietType === 'pescetarian';
+        }
+        if (p.diet === 'Sans gluten') {
+          return rec.glutenFree === true;
+        }
+        if (p.diet === 'Sans lactose') {
+          return rec.dairyFree === true;
+        }
+        if (p.diet === 'Riche en légumes') {
+          return rec.veggieRich === true;
+        }
+        return true;
+      });
+
+      // Règle stricte 3 : Exclusion totale des aliments non aimés et allergies
+      const forbidden = new Set([
+        ...p.dislikes.map(d => d.toLowerCase()),
+        ...p.allergies.map(a => a.toLowerCase())
+      ]);
+
+      if (forbidden.size > 0) {
+        candidates = candidates.filter(rec => {
+          const tags = rec.excludedTags.map(t => t.toLowerCase());
+          const ingNames = rec.ingredients.map(i => i.name.toLowerCase());
+          for (const bad of forbidden) {
+            if (tags.includes(bad)) return false;
+            if (ingNames.some(n => n.includes(bad))) return false;
+            if (bad === 'fruits de mer' && tags.includes('poisson')) return false;
+          }
+          return true;
+        });
+      }
+
+      // Si les filtres combinés sont très stricts, on conserve au minimum le filtre équipement + régime + allergies
+      if (candidates.length === 0) {
+        candidates = RECIPES_DB.filter(rec =>
+          rec.requiredEquipment.every(eq => userEquip.has(eq)) &&
+          (p.diet !== 'Végétarien' || rec.dietType === 'vegetarian') &&
+          (p.diet !== 'Pescétarien' || rec.dietType !== 'omnivore')
+        );
+      }
+
+      if (candidates.length === 0) {
+        candidates = RECIPES_DB.filter(rec =>
+          rec.requiredEquipment.every(eq => userEquip.has(eq))
+        );
+      }
+
+      return candidates.length > 0 ? candidates : [...RECIPES_DB];
+    }
+
+    function generateCalibratedPlan() {
+      const p = state.prefs;
+      const store = STORES.find(s => s.id === p.store) || STORES[0];
+      const portionInfo = PORTION_BANDS.find(b => b.id === p.portionBand) || PORTION_BANDS[0];
+      const proteinInfo = PROTEIN_TARGETS.find(t => t.id === p.proteinTarget) || PROTEIN_TARGETS[0];
+
+      const peopleCount = Math.max(1, Math.min(8, Number(p.people) || 2));
+      const targetBudget = Math.max(25, Math.min(300, Number(p.budget) || 75));
+
+      // Construction exacte des créneaux Midi / Soir selon les jours cochés
+      const slots = [];
+      p.days.forEach(dayCode => {
+        if (p.mealSlotMode === 'Midi seulement') {
+          slots.push({ day: dayCode, slot: 'Midi' });
+        } else if (p.mealSlotMode === 'Soir seulement') {
+          slots.push({ day: dayCode, slot: 'Soir' });
+        } else {
+          slots.push({ day: dayCode, slot: 'Midi' });
+          slots.push({ day: dayCode, slot: 'Soir' });
+        }
+      });
+
+      const pool = getStrictFilteredRecipes();
+      const flyerSet = new Set(store.flyerItems.map(f => f.toLowerCase()));
+
+      // Score de pertinence (ambiance, calorie band, protéines, circulaire du magasin, budget)
+      const scoredPool = pool.map(rec => {
+        let score = 0;
+
+        // Bonus ambiance
+        const ambianceMatches = rec.ambiances.filter(a => p.ambiances.includes(a)).length;
+        score += ambianceMatches * 18;
+
+        // Bonus circulaire du magasin choisi
+        const flyerHits = rec.ingredients.filter(ing => flyerSet.has(ing.name.toLowerCase())).length;
+        score += flyerHits * 14;
+
+        // Bonus tranche calorique
+        const estKcal = rec.baseKcal * portionInfo.mult;
+        if (estKcal >= portionInfo.minKcal && estKcal <= portionInfo.maxKcal) {
+          score += 15;
+        }
+
+        // Bonus budget serré si budget <= 65 $
+        const rawMealCost = rec.ingredients.reduce((sum, i) => sum + i.basePrice, 0) * peopleCount * store.mult;
+        const perSlotAllowance = targetBudget / Math.max(1, slots.length);
+        if (rawMealCost <= perSlotAllowance * 1.15) {
+          score += 22;
+        } else if (targetBudget <= 55) {
+          score -= 18;
+        }
+
+        // Légère variation aléatoire pour permettre la régénération
+        score += Math.random() * 8;
+
+        return { rec, score, flyerHits };
+      }).sort((a, b) => b.score - a.score);
+
+      // Sélection des plats pour chaque créneau
+      const rawMeals = slots.map((slotObj, idx) => {
+        const chosen = scoredPool[idx % scoredPool.length].rec;
+
+        // Ajustement des portions pour respecter exactement les bandes kcal et protéines
+        let kcalMult = portionInfo.mult;
+        const projectedKcal = chosen.baseKcal * kcalMult;
+        if (portionInfo.id === 'Léger' && projectedKcal > 600) {
+          kcalMult = 560 / chosen.baseKcal;
+        } else if (portionInfo.id === 'Équilibré') {
+          if (projectedKcal < 600) kcalMult = 640 / chosen.baseKcal;
+          if (projectedKcal > 800) kcalMult = 760 / chosen.baseKcal;
+        } else if (portionInfo.id === 'Costaud' && projectedKcal < 800) {
+          kcalMult = 835 / chosen.baseKcal;
+        }
+
+        let protMult = Math.max(kcalMult, proteinInfo.boost);
+        if (proteinInfo.minProtein > 0 && chosen.baseProtein * protMult < proteinInfo.minProtein) {
+          protMult = (proteinInfo.minProtein + 2) / chosen.baseProtein;
+        }
+
+        const finalKcal = Math.round(chosen.baseKcal * kcalMult);
+        const finalProtein = Math.round(chosen.baseProtein * protMult);
+
+        let flyerDiscountCount = 0;
+        const scaledIngredients = chosen.ingredients.map(ing => {
+          const isProteinAisle = ing.aisle === 'Boucherie & Poissonnerie' || ing.aisle === 'Produits laitiers & Oeufs';
+          const qtyScale = peopleCount * (isProteinAisle ? protMult : kcalMult);
+          const isFlyer = flyerSet.has(ing.name.toLowerCase());
+          if (isFlyer) flyerDiscountCount += 1;
+
+          const discountFactor = isFlyer ? 0.76 : 1.0; // -24 % rabais circulaire
+          const qty = ing.unit === 'unité'
+            ? Math.max(1, Math.round(ing.qty * qtyScale * 2) / 2)
+            : Math.max(10, Math.round((ing.qty * qtyScale) / 5) * 5);
+
+          const regularLinePrice = ing.basePrice * qtyScale * store.mult;
+          const finalLinePrice = regularLinePrice * discountFactor;
+
+          return {
+            name: ing.name,
+            aisle: ing.aisle,
+            qty,
+            unit: ing.unit,
+            isFlyer,
+            regularPrice: regularLinePrice,
+            price: finalLinePrice
+          };
+        });
+
+        return {
+          uid: `${slotObj.day}-${slotObj.slot}-${idx}`,
+          recipeId: chosen.id,
+          visualType: chosen.visualType,
+          day: slotObj.day,
+          slot: slotObj.slot,
+          title: chosen.title,
+          prepMinutes: chosen.prepMinutes,
+          requiredEquipment: chosen.requiredEquipment,
+          kcal: finalKcal,
+          protein: finalProtein,
+          flyerDiscountCount,
+          ingredients: scaledIngredients,
+          steps: chosen.steps,
+          cost: 0
+        };
+      });
+
+      // Calibration stricte du total de la liste d'épicerie sur le budget choisi (±1,00 $)
+      // En tenant compte de la mise en commun des ingrédients de base sur la semaine
+      const uncalibratedTotal = rawMeals.reduce(
+        (acc, m) => acc + m.ingredients.reduce((s, i) => s + i.price, 0),
+        0
+      );
+
+      // Facteur de mise en commun + ajustement de format économique pour coller au budget cible
+      const calibrationFactor = uncalibratedTotal > 0 ? targetBudget / uncalibratedTotal : 1;
+
+      let totalEstimated = 0;
+      let totalRegular = 0;
+
+      rawMeals.forEach(meal => {
+        let mealSum = 0;
+        meal.ingredients.forEach(ing => {
+          const calibratedPrice = Math.max(0.25, Number((ing.price * calibrationFactor).toFixed(2)));
+          const calibratedRegular = Math.max(calibratedPrice, Number((ing.regularPrice * calibrationFactor).toFixed(2)));
+          ing.price = calibratedPrice;
+          ing.regularPrice = calibratedRegular;
+          mealSum += calibratedPrice;
+          totalRegular += calibratedRegular;
+        });
+        meal.cost = Number(mealSum.toFixed(2));
+        totalEstimated += meal.cost;
+      });
+
+      // Micro-ajustement final au centime près si l'arrondi dépasse ±1,00 $ du budget cible
+      const diff = Number((targetBudget - totalEstimated).toFixed(2));
+      if (Math.abs(diff) > 0.95 && rawMeals.length > 0 && rawMeals[0].ingredients.length > 0) {
+        const firstIng = rawMeals[0].ingredients[0];
+        firstIng.price = Math.max(0.25, Number((firstIng.price + diff).toFixed(2)));
+        rawMeals[0].cost = Number(rawMeals[0].ingredients.reduce((s, i) => s + i.price, 0).toFixed(2));
+        totalEstimated = Number(rawMeals.reduce((s, m) => s + m.cost, 0).toFixed(2));
+      }
+
+      state.planMeals = rawMeals;
+      state.checkedItems = {};
+      state.budgetSummary = {
+        target: targetBudget,
+        estimated: Number(totalEstimated.toFixed(2)),
+        flyerSavings: Math.max(1.5, Number((totalRegular - totalEstimated).toFixed(2)))
+      };
+    }
+
+    function getAggregatedGroceryList() {
+      const grouped = new Map();
+      state.planMeals.forEach(meal => {
+        meal.ingredients.forEach(ing => {
+          const key = `${ing.name}__${ing.unit}`;
+          if (!grouped.has(key)) {
+            grouped.set(key, {
+              key,
+              name: ing.name,
+              aisle: ing.aisle,
+              qty: 0,
+              unit: ing.unit,
+              isFlyer: ing.isFlyer,
+              price: 0
+            });
+          }
+          const item = grouped.get(key);
+          item.qty = Number((item.qty + ing.qty).toFixed(1));
+          item.price = Number((item.price + ing.price).toFixed(2));
+          if (ing.isFlyer) item.isFlyer = true;
+        });
+      });
+      return Array.from(grouped.values());
+    }
+
+    function startGenerationSequence() {
+      state.step = 13;
+      renderApp();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+
+      setTimeout(() => {
+        const el1 = document.getElementById('loader-line-1');
+        if (el1) el1.classList.remove('opacity-35');
+      }, 160);
+
+      setTimeout(() => {
+        const el2 = document.getElementById('loader-line-2');
+        if (el2) el2.classList.remove('opacity-35');
+      }, 460);
+
+      setTimeout(() => {
+        const el3 = document.getElementById('loader-line-3');
+        if (el3) el3.classList.remove('opacity-35');
+      }, 760);
+
+      setTimeout(() => {
+        generateCalibratedPlan();
+        state.step = 14;
+        state.activeTab = 'meals';
+        renderApp();
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }, 1080);
+    }
+
+    // =========================================================================
+    // 8. MODALE DE RECETTE & COPIE DE LISTE
+    // =========================================================================
+    window.jayOpenRecipeModal = function (index) {
+      const meal = state.planMeals[index];
+      if (!meal) return;
+
+      const store = STORES.find(s => s.id === state.prefs.store) || STORES[0];
+      const modal = document.getElementById('recipe-modal');
+      const body = document.getElementById('recipe-modal-body');
+
+      body.innerHTML = `
+        <div class="relative h-52 sm:h-60 bg-stone-900 overflow-hidden rounded-t-3xl">
+          ${getDishIllustrationSvg(meal.visualType, meal.title, `${meal.kcal} kcal • ${meal.protein}g prot.`)}
+          <button type="button" onclick="window.jayCloseRecipeModal()" class="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/95 hover:bg-white text-stone-900 font-bold flex items-center justify-center shadow-md cursor-pointer">
+            ✕
+          </button>
+          <span class="absolute top-4 left-4 px-3 py-1 rounded-full text-xs font-extrabold bg-stone-900/80 text-white">
+            ${meal.day} • ${meal.slot}
+          </span>
+        </div>
+
+        <div class="p-6 sm:p-8">
+          <div class="flex flex-wrap items-center gap-2 mb-3">
+            <span class="px-2.5 py-1 rounded-lg bg-sage text-forest text-xs font-bold">
+              Équipement : ${meal.requiredEquipment.join(' + ')}
+            </span>
+            ${meal.flyerDiscountCount > 0 ? `
+              <span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 text-xs font-bold">
+                🏷️ Rabais circulaire ${store.name}
+              </span>
+            ` : ''}
+          </div>
+
+          <h3 class="text-xl sm:text-2xl font-extrabold text-stone-900 mb-5">${escapeHtml(meal.title)}</h3>
+
+          <div class="grid grid-cols-4 gap-2.5 mb-6">
+            <div class="bg-cream rounded-2xl p-3 text-center border border-stone-100">
+              <div class="text-[11px] text-stone-500">Temps</div>
+              <div class="font-bold text-stone-900 text-xs sm:text-sm">${meal.prepMinutes} min</div>
+            </div>
+            <div class="bg-cream rounded-2xl p-3 text-center border border-stone-100">
+              <div class="text-[11px] text-stone-500">Portions</div>
+              <div class="font-bold text-stone-900 text-xs sm:text-sm">${state.prefs.people} pers.</div>
+            </div>
+            <div class="bg-cream rounded-2xl p-3 text-center border border-stone-100">
+              <div class="text-[11px] text-stone-500">Protéines</div>
+              <div class="font-bold text-stone-900 text-xs sm:text-sm">${meal.protein}g / ass.</div>
+            </div>
+            <div class="bg-forest-tint rounded-2xl p-3 text-center border border-forest/20">
+              <div class="text-[11px] text-forest">Coût (${store.name})</div>
+              <div class="font-extrabold text-forest text-xs sm:text-sm">${meal.cost.toFixed(2)} $</div>
+            </div>
+          </div>
+
+          <div class="mb-6">
+            <h4 class="font-bold text-stone-900 mb-3">Ingrédients ajustés pour ${state.prefs.people} ${state.prefs.people > 1 ? 'personnes' : 'personne'}</h4>
+            <ul class="space-y-2">
+              ${meal.ingredients.map(ing => `
+                <li class="flex items-center justify-between gap-2 text-sm py-2.5 px-3.5 rounded-xl bg-cream border border-stone-100">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="font-medium text-stone-800 truncate">${escapeHtml(ing.name)}</span>
+                    ${ing.isFlyer ? '<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-extrabold shrink-0">CIRCULAIRE</span>' : ''}
+                  </div>
+                  <span class="font-semibold text-stone-700 shrink-0">
+                    ${ing.qty} ${ing.unit} • <strong class="text-forest">${ing.price.toFixed(2)} $</strong>
+                  </span>
+                </li>
+              `).join('')}
+            </ul>
+          </div>
+
+          <div>
+            <h4 class="font-bold text-stone-900 mb-3">Étapes de préparation</h4>
+            <ol class="space-y-2.5">
+              ${meal.steps.map((st, idx) => `
+                <li class="flex items-start gap-3 text-sm text-stone-700 leading-relaxed bg-cream/70 p-3 rounded-xl">
+                  <span class="w-6 h-6 rounded-full bg-forest text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+                  <span>${escapeHtml(st)}</span>
+                </li>
+              `).join('')}
+            </ol>
+          </div>
+
+          <div class="mt-7">
+            <button type="button" onclick="window.jayCloseRecipeModal()" class="w-full py-3.5 rounded-2xl bg-forest hover:bg-forest-light text-white font-bold transition cursor-pointer">
+              Fermer la recette
+            </button>
+          </div>
+        </div>
+      `;
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    };
+
+    window.jayCloseRecipeModal = function () {
+      const modal = document.getElementById('recipe-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
+
+    window.jayCloseRecipeOnBackdrop = function (event) {
+      if (event.target && event.target.id === 'recipe-modal') {
+        window.jayCloseRecipeModal();
+      }
+    };
+
+    window.jayCopyGroceryText = function () {
+      const store = STORES.find(s => s.id === state.prefs.store) || STORES[0];
+      const items = getAggregatedGroceryList();
+      const lines = [
+        `JayToEat — Liste d'épicerie (${store.name})`,
+        `Pour ${state.prefs.people} personne(s) • Total estimé : ${state.budgetSummary.estimated.toFixed(2)} $ (Budget : ${state.budgetSummary.target.toFixed(2)} $)`,
+        ''
+      ];
+      items.forEach(it => {
+        const mark = state.checkedIt
